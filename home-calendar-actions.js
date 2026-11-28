@@ -21,7 +21,7 @@
   google.rel='noopener noreferrer';
   const apple=document.createElement('a');
   apple.className='home-calendar-option';
-  apple.textContent='Apple / iPhone (.ics)';
+  apple.textContent='Apple Calendar / Download ICS';
   apple.href='#';
   apple.setAttribute('aria-label','Download '+String(event.title||'this event')+' for Apple or iPhone Calendar');
   apple.addEventListener('click',function(click){
@@ -30,7 +30,7 @@
    const content=exports.icsContent(event);
    const blob=new Blob([content],{type:'text/calendar;charset=utf-8'});
    const url=URL.createObjectURL(blob);
-   const name=(event.stated_meeting?'stated-meeting-':'division-iv-event-')
+   const name=(event.stated_meeting?'stated-meeting-':'norcal-event-')
     +String(event.id||'event').replace(/[^a-zA-Z0-9_-]/g,'-').slice(0,85)+'.ics';
    const download=document.createElement('a');
    download.href=url;
@@ -42,11 +42,16 @@
    details.open=false;
    setTimeout(()=>URL.revokeObjectURL(url),60000);
   });
+  const outlook=document.createElement('a');
+  outlook.className='home-calendar-option';outlook.textContent='Outlook Calendar ↗';
+  const outlookUrl=new URL('https://outlook.live.com/calendar/0/deeplink/compose');
+  for(const [k,v] of Object.entries({path:'/calendar/action/compose',rru:'addevent',subject:event.title,startdt:event.starts_at,enddt:event.ends_at,body:event.public_description||'',location:event.location_tbd?'Location TBD':event.location_address||event.location_name||''}))outlookUrl.searchParams.set(k,v);
+  outlook.href=outlookUrl.href;outlook.target='_blank';outlook.rel='noopener noreferrer';
   const tip=document.createElement('p');
   tip.className='home-calendar-tip';
   tip.textContent=(event.stated_meeting?'Estimated 2-hour duration. Confirm with the lodge. ':'')+
    'Open the downloaded .ics file on iPhone. Saved copies do not update automatically.';
-  choices.append(google,apple,tip);
+  choices.append(google,outlook,apple,tip);
   details.append(summary,choices);
   google.addEventListener('click',()=>{details.open=false;});
   return details;

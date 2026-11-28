@@ -26,7 +26,7 @@
  function googleLink(e){
   const u=new URL('https://calendar.google.com/calendar/render');
   u.searchParams.set('action','TEMPLATE');
-  u.searchParams.set('text',txt(e.title)||'Division IV Event');
+  u.searchParams.set('text',txt(e.title)||'NorCal Event');
   u.searchParams.set('dates',utc(e.starts_at)+'/'+utc(e.ends_at));
   u.searchParams.set('details',notes(e));
   if(venue(e))u.searchParams.set('location',venue(e));
@@ -52,14 +52,14 @@
   const where=venue(e);
   const lines=[
    'BEGIN:VCALENDAR','VERSION:2.0',
-   'PRODID:-//Division IV Masons//Public Events//EN',
+   'PRODID:-//Northern California Masons//Public Events//EN',
    'CALSCALE:GREGORIAN','METHOD:PUBLISH',
    'BEGIN:VEVENT',
    'UID:'+txt(e.id)+'@dev.norcalmasons.org',
    'DTSTAMP:'+utc(new Date()),
    'DTSTART:'+utc(e.starts_at),
    'DTEND:'+utc(e.ends_at),
-   'SUMMARY:'+icalEscape(e.title||'Division IV Event'),
+   'SUMMARY:'+icalEscape(e.title||'NorCal Event'),
    'DESCRIPTION:'+icalEscape(notes(e)),
    ...(where?['LOCATION:'+icalEscape(where)]:[]),
    'URL:'+eventUrl(e),

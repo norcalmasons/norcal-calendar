@@ -1,0 +1,174 @@
+/* Public weekly agenda. Uses approved events and regular lodge directory schedules. */
+(()=>{
+'use strict';
+const by=id=>document.getElementById(id);
+if(!by('weekly-divisions'))return;
+ const zone='America/Los_Angeles';
+ const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+ const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+ const dateOf=iso=>new Date(iso+'T12:00:00Z');
+ const isoOf=date=>date.toISOString().slice(0,10);
+ const addDays=(iso,count)=>{const date=dateOf(iso);date.setUTCDate(date.getUTCDate()+count);return isoOf(date);};
+ const pacificDate=at=>{
+  const fields=Object.fromEntries(new Intl.DateTimeFormat('en-US',{
+   timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'
+  }).formatToParts(at).map(part=>[part.type,part.value]));
+  return fields.year+'-'+fields.month+'-'+fields.day;
+ };
+ const currentWeek=()=>{const today=pacificDate(new Date());return addDays(today,-dateOf(today).getUTCDay());};
+ const weekLabel=(start,end)=>{
+  const fmt=iso=>new Intl.DateTimeFormat('en-US',{timeZone:'UTC',month:'short',day:'numeric'}).format(dateOf(iso));
+  const startYear=start.slice(0,4),endYear=end.slice(0,4);
+  return startYear===endYear?fmt(start)+' – '+fmt(end)+', '+endYear
+   :fmt(start)+', '+startYear+' – '+fmt(end)+', '+endYear;
+ };
+ const clock=value=>{
+  const m=String(value||'').match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if(!m)return '99:99';
+  return String((Number(m[1])%12)+(m[3].toUpperCase()==='PM'?12:0)).padStart(2,'0')+':'+m[2];
+ };
+ const matchesMonth=(notes,month)=>{
+  if(!/\bonly\b/i.test(notes))return true;
+  const included=months.map((name,i)=>new RegExp('\\b'+name+'\\b','i').test(notes)?i:-1).filter(i=>i!==-1);
+  return included.includes(month);
+ };
+ const matchesSchedule=(lodge,date)=>{
+  const m=String(lodge.day||'').match(/^(\d)(?:st|nd|rd|th)\s+(Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/i);
+  if(!m)return false;
+  return Number(m[1])===Math.floor((date.getUTCDate()-1)/7)+1
+    &&m[2].toLowerCase()===weekdays[date.getUTCDay()].toLowerCase()
+    &&matchesMonth(String(lodge.notes||''),date.getUTCMonth());
+ };
+ function meetingsForWeek(start,lodges){
+  const items=[];
+  for(let i=0;i<7;i++){
+   const iso=addDays(start,i),date=dateOf(iso);
+   for(const lodge of lodges){
+    if(matchesSchedule(lodge,date))items.push({iso,date,lodge});
+   }
+  }
+  return items.sort((a,b)=>a.iso.localeCompare(b.iso)
+   ||clock(a.lodge.time).localeCompare(clock(b.lodge.time))
+   ||String(a.lodge.name||'').localeCompare(String(b.lodge.name||'')));
+ }
+ // Resolve the scheduled Pacific wall clock to UTC, including daylight saving time.
+ // Lodge meetings occur during daytime/evening; the date's noon offset is authoritative.
+ const meetingStart=(iso,time)=>{
+  const match=String(time||'').trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if(!match||Number(match[1])<1||Number(match[1])>12||Number(match[2])>59)return null;
+  const localHour=(Number(match[1])%12)+(match[3].toUpperCase()==='PM'?12:0);
+  const zoneLabel=new Intl.DateTimeFormat('en-US',{timeZone:zone,timeZoneName:'shortOffset'})
+   .formatToParts(new Date(iso+'T20:00:00Z')).find(p=>p.type==='timeZoneName')?.value||'';
+  const offset=zoneLabel.match(/^GMT([+-])(\d{1,2})(?::(\d{2}))?$/);
+  if(!offset)return null;
+  const hours=Number(offset[2]),minutes=Number(offset[3]||0);
+  const offsetMinutes=(offset[1]==='+'?1:-1)*(hours*60+minutes);
+  const [year,month,day]=iso.split('-').map(Number);
+  return new Date(Date.UTC(year,month-1,day,localHour,Number(match[2]))-offsetMinutes*60000).toISOString();
+ };
+ const meetingCalendarEvent=(iso,lodge)=>{
+  const start=meetingStart(iso,lodge.time);
+  if(!start)return null;
+  const title=String(lodge.name||'Lodge')+(lodge.number?' No. '+lodge.number:'');
+  const identifier=String(lodge.number||lodge.name||'lodge').toLowerCase().replace(/[^a-z0-9]+/g,'-');
+  return {
+   id:'stated-'+lodge.division_id+'-'+identifier+'-'+iso,stated_meeting:true,title:title+' — Stated Meeting',
+   starts_at:start,ends_at:new Date(Date.parse(start)+2*60*60*1000).toISOString(),
+   division_id:lodge.division_id,hosted_by:title,district:String(lodge.district||''),
+   event_mode:'in_person',location_tbd:!lodge.address,
+   location_name:lodge.venue||'',location_city:lodge.city||'',location_address:String(lodge.address||''),
+   public_description:'Regular stated meeting. The two-hour duration is an estimate; please confirm the actual end time and any schedule changes with the lodge. This is one meeting, not a recurring calendar appointment.'
+  };
+ };
+
+const ROOT='https://ltowvwvryodzrxtpattd.supabase.co/functions/v1/';
+const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n};
+const fmtTime=value=>new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit'}).format(new Date(value));
+let offset=0,divisions=[],lodges=[],events=[],selected='',errorEvents='',errorLodges='',readyEvents=false,readyLodges=false,seq=0,controller=null;
+const preference='norcal-public-division-v1';
+try{selected=localStorage.getItem(preference)||''}catch{}
+function label(id){return divisions.find(d=>Number(d.id)===Number(id))?.name||('Division '+id)}
+function syncDivisions(data){if(!Array.isArray(data))return;divisions=data.slice().sort((a,b)=>a.display_order-b.display_order);if(selected&&!divisions.some(d=>String(d.id)===selected))selected='';renderTabs();}
+function renderTabs(){
+ const root=by('weekly-divisions');root.replaceChildren();
+ for(const d of [{id:'',name:'All Divisions'},...divisions]){
+  const b=node('button','',d.name);b.type='button';b.setAttribute('aria-pressed',String(String(d.id)===selected));
+  b.onclick=()=>{selected=String(d.id);try{localStorage.setItem(preference,selected)}catch{}renderTabs();render(true)};
+  root.append(b);
+ }
+}
+function link(url,text){
+ try{const u=new URL(url);if(!['https:','http:'].includes(u.protocol)||u.username||u.password)return null;
+ const a=node('a','weekly-link',text);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';return a}catch{return null}
+}
+function card(e,meeting){
+ const article=node('article','weekly-item');
+ article.append(node('h4','',e.title||'Event'));
+ const meta=node('div','weekly-meta');
+ meta.append(document.createTextNode([label(e.division_id),e.district?'District '+e.district:''].filter(Boolean).join(' • ')));
+ const addr=e.event_mode==='online'?'Online event':e.location_tbd?'Location TBD':e.location_address||e.location_name||'Location TBD';
+ meta.append(document.createTextNode(' • '));
+ const map=e.event_mode!=='online'&&!e.location_tbd&&e.location_address?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.location_address),addr):null;
+ if(map)meta.append(map);else meta.append(document.createTextNode(addr));
+ if(e.event_mode==='hybrid')meta.append(document.createTextNode(' • Online option'));
+ article.append(meta);
+ const time=meeting?(e.meeting_time||'Time TBD'):(fmtTime(e.starts_at)+' – '+fmtTime(e.ends_at));
+ article.append(node('p','weekly-time',time));
+ const actions=node('div','weekly-actions');
+ const details=node('details','weekly-details');details.append(node('summary','','Details'));
+ const inner=node('div','weekly-detail-content');
+ if(e.hosted_by)inner.append(node('p','','Hosted by: '+e.hosted_by));
+ if(e.location_name&&e.location_name!==addr)inner.append(node('p','','Venue: '+e.location_name));
+ for(const [k,v] of [['Cost',e.cost_details],['Attire',e.attire],['Attendees',e.invited_audience],['Schedule',e.meeting_notes]])if(v)inner.append(node('p','',k+': '+v));
+ if(e.public_description)inner.append(node('p','weekly-description',e.public_description));
+ for(const [url,name] of [[e.registration_url,'Registration'],[e.payment_url,'Payment'],[e.flyer_url,'Flyer / invitation'],[e.official_url,'Official lodge listing']]){const a=link(url,name+' ↗');if(a)inner.append(a)}
+ if(!meeting){const a=node('a','weekly-link','Full event listing ↗');a.href='/calendar/?event='+encodeURIComponent(e.id)+'#events-list';inner.append(a)}
+ details.append(inner);actions.append(details);
+ const add=e.starts_at&&e.ends_at&&window.divisionHomeCalendarActions?.create(e);
+ if(add)actions.append(add);else actions.append(node('span','weekly-note','Add to Calendar — time TBD'));
+ article.append(actions);return article;
+}
+function visible(e){const q=by('weekly-location').value.trim().toLowerCase();return (!selected||String(e.division_id)===selected)&&(!q||[e.location_address,e.location_city,e.location_name].some(v=>String(v||'').toLowerCase().includes(q)))}
+function list(root,count,items,meeting,error,ready,scrollToday){
+ root.replaceChildren();root.setAttribute('aria-busy',String(!ready));
+ count.textContent=ready&&!error?items.length+' '+(meeting?'meeting':'event')+(items.length===1?'':'s'):'';
+ if(!ready||error||!items.length){root.append(node('p','weekly-empty',!ready?'Loading…':error||('No '+(meeting?'stated meetings':'events')+' match this week and filter.')));return}
+ const today=pacificDate(new Date());let day='',group=null;
+ for(const e of items){
+  const key=e.day;
+  if(key!==day){day=key;group=node('section','weekly-day');group.dataset.day=day;const h=node('h4','weekly-date',new Intl.DateTimeFormat('en-US',{timeZone:'UTC',weekday:'long',month:'long',day:'numeric'}).format(dateOf(day))+(day===today?' · Today':''));if(day===today)h.classList.add('weekly-date-today');group.append(h);root.append(group);}
+  group.append(card(e,meeting));
+ }
+ if(scrollToday){root.scrollTop=0;if(offset===0){const first=[...root.querySelectorAll('.weekly-day')].find(n=>n.dataset.day>=today);if(first)root.scrollTop=first.getBoundingClientRect().top-root.getBoundingClientRect().top+root.scrollTop;}}
+}
+function render(scrollToday=false){
+ const start=addDays(currentWeek(),offset*7);
+ by('weekly-label').textContent=weekLabel(start,addDays(start,6));
+ by('weekly-prev').disabled=offset<=-52;by('weekly-next').disabled=offset>=52;
+ const eventItems=events.map(e=>({...e,day:pacificDate(new Date(e.starts_at))})).filter(visible);
+ const meetingItems=meetingsForWeek(start,lodges).map(({iso,lodge})=>({...meetingCalendarEvent(iso,lodge),id:'stated-'+lodge.id+'-'+iso,day:iso,division_id:lodge.division_id,district:lodge.district,title:lodge.name+(lodge.number?' No. '+lodge.number:'')+': Stated Meeting',hosted_by:lodge.name,location_address:lodge.address,location_city:lodge.city,location_name:lodge.venue,location_tbd:!lodge.address,meeting_time:lodge.time,meeting_notes:lodge.notes,official_url:lodge.official_url})).filter(visible);
+ by('weekly-scope-summary').textContent=(selected?label(selected):'All Divisions')+(by('weekly-location').value.trim()?' • Location: '+by('weekly-location').value.trim():'');
+ list(by('upcoming-events'),by('weekly-event-count'),eventItems,false,errorEvents,readyEvents,scrollToday);
+ list(by('home-stated-meetings-list'),by('weekly-meeting-count'),meetingItems,true,errorLodges,readyLodges,scrollToday);
+}
+async function get(path,signal){const r=await fetch(ROOT+path,{headers:{Accept:'application/json'},signal,cache:'no-store'});if(!r.ok)throw Error('Service unavailable');return r.json()}
+async function loadWeek(){
+ const version=++seq;if(controller)controller.abort();controller=new AbortController();const signal=controller.signal;readyEvents=false;events=[];errorEvents='';render(true);
+ const start=addDays(currentWeek(),offset*7);const timer=setTimeout(()=>{if(version===seq)controller.abort()},15000);
+ try{const result=await get('division-upcoming-events?week='+encodeURIComponent(start),signal);if(version!==seq)return;if(!Array.isArray(result.events))throw Error('Invalid events');events=result.events.filter(e=>Number.isFinite(Date.parse(e.starts_at))&&Number.isFinite(Date.parse(e.ends_at)));syncDivisions(result.divisions);}
+ catch(e){if(version!==seq)return;errorEvents='Events are temporarily unavailable. Please try another week or refresh.';}
+ finally{clearTimeout(timer);if(version===seq){readyEvents=true;render(true)}}
+}
+async function loadLodges(){
+ const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);
+ try{const result=await get('division-stated-meetings',c.signal);if(!Array.isArray(result.lodges))throw Error('Invalid lodge schedules');lodges=result.lodges;syncDivisions(result.divisions);by('weekly-lodge-count').textContent=String(lodges.length);}
+ catch{errorLodges='Meeting schedules are temporarily unavailable. Please check the Lodge Directory.';}
+ finally{clearTimeout(timer);readyLodges=true;render(true)}
+}
+by('weekly-prev').onclick=()=>{if(offset>-52){offset--;loadWeek()}};
+by('weekly-next').onclick=()=>{if(offset<52){offset++;loadWeek()}};
+by('weekly-today').onclick=()=>{offset=0;loadWeek()};
+by('weekly-location').addEventListener('input',()=>render(true));
+by('weekly-print').onclick=()=>window.print();
+renderTabs();render();loadWeek();loadLodges();
+})();
