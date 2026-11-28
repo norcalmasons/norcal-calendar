@@ -106,7 +106,7 @@ function card(e,meeting){
  article.append(node('h4','',e.title||'Event'));
  const meta=node('div','weekly-meta');
  meta.append(document.createTextNode([label(e.division_id),e.district?'District '+e.district:''].filter(Boolean).join(' • ')));
- const addr=e.event_mode==='online'?'Online event':e.location_tbd?'Location TBD':e.location_address||e.location_name||'Location TBD';
+ const addr=e.event_mode==='online'?'Online event':e.location_tbd?'Location TBD':e.address_display||e.location_address||e.location_name||'Location TBD';
  meta.append(document.createTextNode(' • '));
  const map=e.event_mode!=='online'&&!e.location_tbd&&e.location_address?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.location_address),addr):null;
  if(map)meta.append(map);else meta.append(document.createTextNode(addr));
@@ -144,6 +144,7 @@ function list(root,count,items,meeting,error,ready,scrollToday){
 function render(scrollToday=false){
  const start=addDays(currentWeek(),offset*7);
  by('weekly-label').textContent=weekLabel(start,addDays(start,6));
+ by('weekly-print-date').textContent=by('weekly-label').textContent+' · Pacific Time';
  by('weekly-prev').disabled=offset<=-52;by('weekly-next').disabled=offset>=52;
  const eventItems=events.map(e=>({...e,day:pacificDate(new Date(e.starts_at))})).filter(visible);
  const meetingItems=meetingsForWeek(start,lodges).map(({iso,lodge})=>({...meetingCalendarEvent(iso,lodge),id:'stated-'+lodge.id+'-'+iso,day:iso,division_id:lodge.division_id,district:lodge.district,title:lodge.name+(lodge.number?' No. '+lodge.number:'')+': Stated Meeting',hosted_by:lodge.name,location_address:lodge.address,location_city:lodge.city,location_name:lodge.venue,location_tbd:!lodge.address,meeting_time:lodge.time,meeting_notes:lodge.notes,official_url:lodge.official_url})).filter(visible);

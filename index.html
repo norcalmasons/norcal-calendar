@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-title" content="NorCal Masons"><link rel="manifest" href="/manifest.webmanifest?v=20261125a"><meta name="theme-color" content="#091b31"><meta name="description" content="Explore Masonic events, stated meetings and lodge directories across Northern California."><title>Northern California Masons</title><link rel="icon" type="image/x-icon" href="/assets/favicon.ico?v=20261125a"><link rel="icon" type="image/png" sizes="256x256" href="/assets/favicon.png?v=20261125a"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261125a"><link rel="stylesheet" href="/styles.css?v=20261128-weekly1"><link rel="stylesheet" href="/shared/header.css?v=2">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-title" content="NorCal Masons"><link rel="manifest" href="/manifest.webmanifest?v=20261125a"><meta name="theme-color" content="#091b31"><meta name="description" content="Explore Masonic events, stated meetings and lodge directories across Northern California."><title>Northern California Masons</title><link rel="icon" type="image/x-icon" href="/assets/favicon.ico?v=20261125a"><link rel="icon" type="image/png" sizes="256x256" href="/assets/favicon.png?v=20261125a"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261125a"><link rel="stylesheet" href="/styles.css?v=20261128-weekly2"><link rel="stylesheet" href="/shared/header.css?v=2">
 <link rel="canonical" href="https://dev.norcalmasons.org/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Northern California Masons">
@@ -28,7 +28,7 @@
 <div class="weekly-division-tabs" id="weekly-divisions" role="group" aria-label="Filter by division"><button type="button" aria-pressed="true" disabled>All Divisions</button></div>
 <div class="weekly-toolbar"><div class="weekly-week" role="group" aria-label="Browse weeks"><button type="button" id="weekly-prev" aria-label="Previous week">‹</button><strong id="weekly-label" aria-live="polite">This week</strong><button type="button" id="weekly-next" aria-label="Next week">›</button><button type="button" id="weekly-today">Today</button></div><label class="weekly-location">City or location <input id="weekly-location" type="search" placeholder="Filter by city or address" autocomplete="off"></label><button type="button" id="weekly-print">Print week</button></div>
 </div>
-<p id="weekly-scope-summary" class="weekly-note" aria-live="polite"></p>
+<p id="weekly-print-date" class="weekly-print-date"></p><p id="weekly-scope-summary" class="weekly-note" aria-live="polite"></p>
 <div class="weekly-columns">
 <section id="division-events" class="weekly-panel" aria-labelledby="division-events-title"><div class="weekly-panel-head"><h3 id="division-events-title">Upcoming Events</h3><span id="weekly-event-count"></span></div><div id="upcoming-events" class="weekly-scroll" tabindex="0" role="region" aria-label="Upcoming events for selected week" aria-busy="true"><p class="weekly-empty">Loading events…</p></div><p class="weekly-note">Scroll to see more events. All times Pacific.</p></section>
 <section id="stated-meetings" class="weekly-panel" aria-labelledby="home-stated-title"><div class="weekly-panel-head"><h3 id="home-stated-title">Stated Meetings</h3><span id="weekly-meeting-count"></span></div><div id="home-stated-meetings-list" class="weekly-scroll" tabindex="0" role="region" aria-label="Stated meetings for selected week" aria-busy="true"><p class="weekly-empty">Loading meetings…</p></div><p class="weekly-note">Regular schedules from the lodge directory. Confirm before attending.</p></section>
@@ -47,7 +47,7 @@
     </div>
     <div class="overview-lodges" id="lodges">
       <p class="kicker">OUR LODGES</p>
-      <div class="overview-count"><span id="weekly-lodge-count">—</span> <span>lodges</span></div>
+      <div class="overview-count"><strong id="weekly-lodge-count">—</strong> <span>lodges</span></div>
       <h3>Every lodge. <em>One community.</em></h3>
       <p>Explore Northern California lodges by district, name, city, or county. Find meeting schedules and official lodge listings.</p>
       <a class="btn navy" href="/lodges/">Browse the Lodge Directory ↗</a>
@@ -110,4 +110,4 @@
   </div>
 </section></main>
 <footer><div class="footer-brand"><img src="/assets/emblem.png?v=20261125a" alt=""><span class="division-wordmark"><strong>NORTHERN CALIFORNIA MASONS</strong><small>Fellowship. Leadership. Service.</small><span class="brand-affiliation">Grand Lodge of California</span></span></div><div class="footer-links"><a href="#home">Back to top ↑</a><a href="/calendar/">Calendar ↗</a><a href="/#newsletter-signup">Newsletter ↗</a><a href="/#install-app">Install App ↗</a><a href="/events/" target="_blank" rel="noopener">Submit Event ↗</a></div><small>Free and Accepted Masons • <a href="https://freemason.org/" target="_blank" rel="noopener noreferrer">freemason.org</a></small></footer>
-<script defer src="/shared/header.js?v=5"></script><script src="/script.js?v=5" defer></script><script src="/event-calendar.js?v=3" defer></script><script src="/home-calendar-actions.js?v=2" defer></script><script src="/home-weekly.js?v=1" defer></script><script src="/newsletter-public.js?v=2" defer></script></body></html>
+<script defer src="/shared/header.js?v=5"></script><script src="/script.js?v=5" defer></script><script src="/event-calendar.js?v=3" defer></script><script src="/home-calendar-actions.js?v=2" defer></script><script src="/home-weekly.js?v=2" defer></script><script src="/newsletter-public.js?v=2" defer></script></body></html>

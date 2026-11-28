@@ -38,7 +38,7 @@ Deno.serve(async req => {
     // for the existing public homepage and event detail consumers.
     const params = new URL(req.url).searchParams;
     const month = params.get('month'), week = params.get('week');
-    const dayKey = (value: string | Date) => new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(value));
+    const dayKey = (value: string) => {const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value)).map(x=>[x.type,x.value]));return p.year+'-'+p.month+'-'+p.day;};
     let weekEnd = '';
     if (week) {
       const date = new Date(week+'T12:00:00Z');
@@ -71,8 +71,9 @@ Deno.serve(async req => {
     // Weekly view must never silently truncate a busy week.
     const data:any[]=[];
     const pageSize=250;
+    query=query.order('starts_at',{ascending:true}).order('id',{ascending:true});
     for(let offset=0;;offset+=pageSize){
-      const {data:page,error}=await query.order('starts_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+pageSize-1);
+      const {data:page,error}=await query.range(offset,offset+pageSize-1);
       if(error)throw error;
       data.push(...(page||[]));
       if((page||[]).length<pageSize||!week)break;
@@ -99,7 +100,8 @@ Deno.serve(async req => {
         event_type: String(event.event_type || 'Event').slice(0, 120),
         district: String(event.district || '').slice(0, 30),
         public_description: String(event.public_description || '').slice(0, 2500),
-        location_address: String([event.location_address1,event.location_address2,event.location_city,event.location_state].filter(Boolean).join(', ') || event.location_address || '').slice(0, 450),
+        location_address:String(event.location_address||[event.location_address1,event.location_address2,event.location_city,event.location_state].filter(Boolean).join(', ')).slice(0,450),
+        address_display:String([event.location_address1,event.location_address2,event.location_city,event.location_state].filter(Boolean).join(', ')||event.location_address||'').slice(0,450),
         location_city:String(event.location_city||'').slice(0,120),
         cost_details:String(event.cost_details||'').slice(0,200),
         registration_url:String(event.registration_url||'').slice(0,1000),payment_url:String(event.payment_url||'').slice(0,1000),flyer_url:String(event.flyer_url||'').slice(0,1000),
