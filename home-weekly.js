@@ -86,6 +86,32 @@ const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.classNam
 const fmtTime=value=>new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit'}).format(new Date(value));
 let offset=0,divisions=[],lodges=[],events=[],selected='',errorEvents='',errorLodges='',readyEvents=false,readyLodges=false,seq=0,controller=null;
 const preference='norcal-public-division-v1';
+const geo=window.norcalGeo,geoPref='norcal-public-location-v1';
+let originPoint=null,radius='',geoSeq=0,geoBusy=false;
+function geoStatus(msg){by('weekly-radius-status').textContent=msg;}
+function geoControls(busy){geoBusy=busy;by('weekly-find').disabled=busy;by('weekly-my-location').disabled=busy;by('weekly-radius').disabled=busy;}
+function saveGeo(){try{localStorage.setItem(geoPref,JSON.stringify({query:originPoint?.accuracy==='device'?'':by('weekly-location').value.trim(),radius:by('weekly-radius').value,unknown:by('weekly-include-unknown').checked}));}catch{}}
+function applyGeo(p){originPoint=p;radius=by('weekly-radius').value;geoStatus('Location: '+p.label+' · Approximate straight-line miles to city representative points, not driving distance.');saveGeo();render(true);}
+async function findGeo(){
+ const q=by('weekly-location').value.trim();if(!q){geoStatus('Enter a California city or ZIP code.');return;}
+ const seq=++geoSeq;geoControls(true);geoStatus('Finding location…');
+ try{const [p]=await Promise.all([geo.origin(q),geo.cities()]);if(seq!==geoSeq)return;if(!p)throw Error('Location not found or ambiguous. Try a California city or five-digit ZIP code.');applyGeo(p);}
+ catch(e){if(seq!==geoSeq)return;geoStatus(e.message||'Location lookup unavailable. Previous filter is unchanged.');}
+ finally{if(seq===geoSeq)geoControls(false);}
+}
+async function useGeo(){
+ if(!navigator.geolocation){geoStatus('Device location is unavailable. Enter a city or ZIP code.');return;}
+ const seq=++geoSeq;geoControls(true);geoStatus('Requesting device location…');
+ try{const pos=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:12000,maximumAge:60000}));
+ if(seq!==geoSeq)return;await geo.cities();if(seq!==geoSeq)return;
+ const p=geo.point(pos.coords.latitude,pos.coords.longitude);if(!p)throw Error('Invalid device location');
+ by('weekly-location').value='';applyGeo({...p,label:'Current location',accuracy:'device'});}
+ catch(e){if(seq===geoSeq)geoStatus('Unable to use current location. Enter a city or ZIP code instead.');}
+ finally{if(seq===geoSeq)geoControls(false);}
+}
+function clearGeo(){geoSeq++;originPoint=null;radius='';by('weekly-location').value='';by('weekly-radius').value='';by('weekly-include-unknown').checked=false;geoControls(false);geoStatus('No distance filter. Distances are approximate, not driving miles.');try{localStorage.removeItem(geoPref)}catch{}render(true);}
+function withDistance(e){const p=originPoint?geo.venue(e):null;return {...e,miles:p?geo.distance(originPoint,p):null};}
+function inDivision(e){return !selected||String(e.division_id)===selected;}
 try{selected=localStorage.getItem(preference)||''}catch{}
 function label(id){return divisions.find(d=>Number(d.id)===Number(id))?.name||('Division '+id)}
 function syncDivisions(data){if(!Array.isArray(data))return;divisions=data.slice().sort((a,b)=>a.display_order-b.display_order);if(selected&&!divisions.some(d=>String(d.id)===selected))selected='';renderTabs();}
@@ -111,6 +137,7 @@ function card(e,meeting){
  const map=e.event_mode!=='online'&&!e.location_tbd&&e.location_address?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.location_address),addr):null;
  if(map)meta.append(map);else meta.append(document.createTextNode(addr));
  if(e.event_mode==='hybrid')meta.append(document.createTextNode(' • Online option'));
+ if(originPoint)meta.append(document.createTextNode(e.miles==null?' • Distance unavailable':' • ~'+Math.round(e.miles)+' mi'));
  article.append(meta);
  const time=meeting?(e.meeting_time||'Time TBD'):(fmtTime(e.starts_at)+' – '+fmtTime(e.ends_at));
  article.append(node('p','weekly-time',time));
@@ -128,7 +155,7 @@ function card(e,meeting){
  if(add)actions.append(add);else actions.append(node('span','weekly-note','Add to Calendar — time TBD'));
  article.append(actions);return article;
 }
-function visible(e){const q=by('weekly-location').value.trim().toLowerCase();return (!selected||String(e.division_id)===selected)&&(!q||[e.location_address,e.location_city,e.location_name].some(v=>String(v||'').toLowerCase().includes(q)))}
+function visible(e){return inDivision(e)&&(!originPoint||!radius||(e.miles==null?by('weekly-include-unknown').checked:e.miles<=Number(radius)));}
 function list(root,count,items,meeting,error,ready,scrollToday){
  root.replaceChildren();root.setAttribute('aria-busy',String(!ready));
  count.textContent=ready&&!error?items.length+' '+(meeting?'meeting':'event')+(items.length===1?'':'s'):'';
@@ -146,9 +173,10 @@ function render(scrollToday=false){
  by('weekly-label').textContent=weekLabel(start,addDays(start,6));
  by('weekly-print-date').textContent=by('weekly-label').textContent+' · Pacific Time';
  by('weekly-prev').disabled=offset<=-52;by('weekly-next').disabled=offset>=52;
- const eventItems=events.map(e=>({...e,day:pacificDate(new Date(e.starts_at))})).filter(visible);
- const meetingItems=meetingsForWeek(start,lodges).map(({iso,lodge})=>({...meetingCalendarEvent(iso,lodge),id:'stated-'+lodge.id+'-'+iso,day:iso,division_id:lodge.division_id,district:lodge.district,title:lodge.name+(lodge.number?' No. '+lodge.number:'')+': Stated Meeting',hosted_by:lodge.name,location_address:lodge.address,location_city:lodge.city,location_name:lodge.venue,location_tbd:!lodge.address,meeting_time:lodge.time,meeting_notes:lodge.notes,official_url:lodge.official_url})).filter(visible);
- by('weekly-scope-summary').textContent=(selected?label(selected):'All Divisions')+(by('weekly-location').value.trim()?' • Location: '+by('weekly-location').value.trim():'');
+ const allEvents=events.map(e=>withDistance({...e,day:pacificDate(new Date(e.starts_at))}));const eventItems=allEvents.filter(visible);
+ const allMeetings=meetingsForWeek(start,lodges).map(({iso,lodge})=>withDistance({...meetingCalendarEvent(iso,lodge),id:'stated-'+lodge.id+'-'+iso,day:iso,division_id:lodge.division_id,district:lodge.district,title:lodge.name+(lodge.number?' No. '+lodge.number:'')+': Stated Meeting',hosted_by:lodge.name,location_address:lodge.address,location_city:lodge.city,location_name:lodge.venue,location_tbd:!lodge.address,meeting_time:lodge.time,meeting_notes:lodge.notes,official_url:lodge.official_url}));const meetingItems=allMeetings.filter(visible);
+ const unknown=[...allEvents,...allMeetings].filter(e=>inDivision(e)&&e.miles==null).length;
+ by('weekly-scope-summary').textContent=(selected?label(selected):'All Divisions')+(originPoint?' • '+originPoint.label+' • '+(radius?radius+'-mile radius':'Unlimited distance'):'')+(originPoint&&radius&&unknown&&!by('weekly-include-unknown').checked?' • '+unknown+' online or distance-unavailable listings hidden':'');
  list(by('upcoming-events'),by('weekly-event-count'),eventItems,false,errorEvents,readyEvents,scrollToday);
  list(by('home-stated-meetings-list'),by('weekly-meeting-count'),meetingItems,true,errorLodges,readyLodges,scrollToday);
 }
@@ -169,7 +197,12 @@ async function loadLodges(){
 by('weekly-prev').onclick=()=>{if(offset>-52){offset--;loadWeek()}};
 by('weekly-next').onclick=()=>{if(offset<52){offset++;loadWeek()}};
 by('weekly-today').onclick=()=>{offset=0;loadWeek()};
-by('weekly-location').addEventListener('input',()=>render(true));
+by('weekly-radius-form').onsubmit=e=>{e.preventDefault();findGeo();};
+by('weekly-my-location').onclick=useGeo;
+by('weekly-clear-location').onclick=clearGeo;
+by('weekly-radius').onchange=()=>{if(originPoint){radius=by('weekly-radius').value;saveGeo();render(true)}else if(by('weekly-radius').value){geoStatus('Choose a city, ZIP or current location to apply the radius.');}};
+by('weekly-include-unknown').onchange=()=>{if(originPoint){saveGeo();render(true)}};
+try{const saved=JSON.parse(localStorage.getItem(geoPref)||'null');if(saved){by('weekly-radius').value=['','10','25','50','100'].includes(saved.radius)?saved.radius:'';by('weekly-include-unknown').checked=!!saved.unknown;if(saved.query){by('weekly-location').value=saved.query;findGeo();}}}catch{}
 by('weekly-print').onclick=()=>window.print();
 renderTabs();render();loadWeek();loadLodges();
 })();
