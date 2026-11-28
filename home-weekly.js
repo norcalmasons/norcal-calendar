@@ -91,7 +91,7 @@ let originPoint=null,radius='',geoSeq=0,geoBusy=false;
 function geoStatus(msg){by('weekly-radius-status').textContent=msg;}
 function geoControls(busy){geoBusy=busy;by('weekly-find').disabled=busy;by('weekly-my-location').disabled=busy;by('weekly-radius').disabled=busy;}
 function saveGeo(){try{localStorage.setItem(geoPref,JSON.stringify({query:originPoint?.accuracy==='device'?'':by('weekly-location').value.trim(),radius:by('weekly-radius').value,unknown:by('weekly-include-unknown').checked}));}catch{}}
-function applyGeo(p){originPoint=p;radius=by('weekly-radius').value;geoStatus('Location: '+p.label+' · Approximate straight-line miles to city representative points, not driving distance.');saveGeo();render(true);}
+function applyGeo(p){originPoint=p;radius=by('weekly-radius').value;geoStatus('Location: '+p.label+' · Approximate straight-line distance (city-area estimates).');saveGeo();render(true);}
 async function findGeo(){
  const q=by('weekly-location').value.trim();if(!q){geoStatus('Enter a California city or ZIP code.');return;}
  const seq=++geoSeq;geoControls(true);geoStatus('Finding location…');
@@ -109,7 +109,7 @@ async function useGeo(){
  catch(e){if(seq===geoSeq)geoStatus('Unable to use current location. Enter a city or ZIP code instead.');}
  finally{if(seq===geoSeq)geoControls(false);}
 }
-function clearGeo(){geoSeq++;originPoint=null;radius='';by('weekly-location').value='';by('weekly-radius').value='';by('weekly-include-unknown').checked=false;geoControls(false);geoStatus('No distance filter. Distances are approximate, not driving miles.');try{localStorage.removeItem(geoPref)}catch{}render(true);}
+function clearGeo(){geoSeq++;originPoint=null;radius='';by('weekly-location').value='';by('weekly-radius').value='';by('weekly-include-unknown').checked=false;geoControls(false);geoStatus('No distance filter. Approximate straight-line distance.');try{localStorage.removeItem(geoPref)}catch{}render(true);}
 function withDistance(e){const p=originPoint?geo.venue(e):null;return {...e,miles:p?geo.distance(originPoint,p):null};}
 function inDivision(e){return !selected||String(e.division_id)===selected;}
 try{selected=localStorage.getItem(preference)||''}catch{}
@@ -137,7 +137,7 @@ function card(e,meeting){
  const map=e.event_mode!=='online'&&!e.location_tbd&&e.location_address?link('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.location_address),addr):null;
  if(map)meta.append(map);else meta.append(document.createTextNode(addr));
  if(e.event_mode==='hybrid')meta.append(document.createTextNode(' • Online option'));
- if(originPoint)meta.append(document.createTextNode(e.miles==null?' • Distance unavailable':' • ~'+Math.round(e.miles)+' mi'));
+ if(originPoint){meta.append(document.createTextNode(' • '));meta.append(e.miles==null?document.createTextNode('Distance unavailable'):node('strong','weekly-mileage','~'+Math.round(e.miles)+' mi'));}
  article.append(meta);
  const time=meeting?(e.meeting_time||'Time TBD'):(fmtTime(e.starts_at)+' – '+fmtTime(e.ends_at));
  article.append(node('p','weekly-time',time));
