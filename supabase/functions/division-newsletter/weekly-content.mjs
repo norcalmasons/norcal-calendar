@@ -22,11 +22,12 @@ function eventRow(event,badge=''){
 function meetingRow(meeting) {
  return '<tr><td style="padding:16px 0;border-bottom:1px solid #e3dfd5">'+
   '<p style="margin:0 0 5px;color:#0b2138;font-size:16px;line-height:1.5;font-weight:700">'+esc(meeting.title)+'</p>'+
-  '<p style="margin:0 0 4px;color:#33475b;font-size:14px;line-height:1.65">'+esc(meetingDateLabel(meeting.date)+' at '+meeting.time+' (Pacific Time)')+'</p>'+
+  '<p style="margin:0 0 4px;color:#33475b;font-size:14px;line-height:1.65">'+esc(meetingDateLabel(meeting.date)+(meeting.time?' at '+meeting.time+' (Pacific Time)':' — Time to be confirmed'))+'</p>'+
+  (/January 1/i.test(meeting.notes)&&meeting.date.endsWith('-01-01')?'<p style="margin:0 0 4px">Confirm holiday meeting with lodge.</p>':'')+
   (meeting.location?'<p style="margin:0 0 4px;color:#33475b;font-size:14px;line-height:1.65">'+esc(meeting.location)+'</p>':'')+
   '</td></tr>';
 }
-export function buildWeeklyContent({events=[],submissions=[],flags=[],jobs=[],lodges=[],now=new Date()}) {
+export function buildWeeklyContent({events=[],submissions=[],flags=[],jobs=[],lodges=[],now=new Date(),firstFullMoon}) {
  const window=weeklyWindow(now);
  const since=new Date(new Date(now).getTime()-7*86400000).toISOString();
  const firstJobs=new Map();
@@ -43,7 +44,7 @@ export function buildWeeklyContent({events=[],submissions=[],flags=[],jobs=[],lo
  const order=(a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)||txt(a.title).localeCompare(txt(b.title));
  active.sort(order);
  cancelled.sort(order);
- const groups={upcoming:[],stated:statedMeetings(lodges,window.from,window.through),new:[],updated:[],cancelled:[]};
+ const groups={upcoming:[],stated:statedMeetings(lodges,window.from,window.through,firstFullMoon),new:[],updated:[],cancelled:[]};
  const included=new Set();
  for(const e of active){
   if(withinPacificDates(e.starts_at,window.from,window.through)){

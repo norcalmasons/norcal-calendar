@@ -3,6 +3,7 @@ import { requireLegacyStaff } from '../_shared/regional-auth.mjs';
 if (Deno.env.get('SUPABASE_URL') !== 'https://ltowvwvryodzrxtpattd.supabase.co') throw new Error('Wrong project: NorCal Dev only');
 
 import { createClient } from 'npm:@supabase/supabase-js@2.57.0';
+import { firstPacificFullMoon } from '../_shared/meeting-moon.mjs';
 import { weeklyWindow } from './weekly-agenda.mjs';
 import { buildWeeklyContent } from './weekly-content.mjs';
 const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -127,7 +128,7 @@ async function weeklyIssue(settings:any) {
   .select('event_id,event_version,status,created_at').in('event_id',allIds)
   .order('created_at',{ascending:false}).limit(4000):{data:[],error:null};
  if(jobs.error)throw Error('Unable to verify calendar publication for weekly events');
- const built=buildWeeklyContent({events:[...unique.values()],
+ const built=buildWeeklyContent({firstFullMoon:firstPacificFullMoon,events:[...unique.values()],
   submissions:added.data||[],flags:flags.data||[],lodges:lodges.data||[],
   jobs:jobs.data||[],now});
  const label='This Week Around Division IV';

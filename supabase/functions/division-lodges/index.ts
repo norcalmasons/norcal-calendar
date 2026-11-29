@@ -1,3 +1,4 @@
+import { validMeetingDay } from '../_shared/meeting-recurrence.mjs';
 import { requireRegionalAdmin, scopeQuery } from '../_shared/regional-auth.mjs';
 // Development-only fail-closed project guard. Remove or parameterize for reviewed production release.
 if (Deno.env.get('SUPABASE_URL') !== 'https://ltowvwvryodzrxtpattd.supabase.co') throw new Error('Wrong project: NorCal Dev only');
@@ -78,6 +79,7 @@ Deno.serve(async req=>{
     if(!permitted.includes(k))return error('This lodge field cannot be edited',400,origin);
     if(typeof v!=='string'||v.length>1200)return error('Invalid value for '+k,400,origin);
     if(k==='abbreviation'&&Array.from(v.trim()).length>20)return error('Lodge abbreviation cannot exceed 20 characters',400,origin);
+    if(k==='meeting_day'&&!validMeetingDay(v))return error('Invalid recurrence. Choose a supported meeting-day rule.',400,origin);
     fields[k]=v.trim();
    }
    const {data:parent,error:parentError}=await scopeQuery(db.from('lodges').select('id').eq('id',id),staff.scope).maybeSingle();

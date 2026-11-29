@@ -2,6 +2,8 @@
 if (Deno.env.get('SUPABASE_URL') !== 'https://ltowvwvryodzrxtpattd.supabase.co') throw new Error('Wrong project: NorCal Dev only');
 /* Public, read-only subset of the Division IV Lodge Directory.
    Never exposes private lodge-admin fields or uses user-provided SQL. */
+import { createMeetingMatcher, occurrenceDates, pacificCivilDate, addCivilDays } from '../_shared/meeting-recurrence.mjs';
+import { firstPacificFullMoon } from '../_shared/meeting-moon.mjs';
 import { createClient } from 'npm:@supabase/supabase-js@2.57.0';
 const db=createClient(Deno.env.get('SUPABASE_URL')!,Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
  {auth:{persistSession:false,autoRefreshToken:false}});
@@ -35,7 +37,11 @@ Deno.serve(async request=>{
    data.push(...(page||[]));if((page||[]).length<250)break;
    if(offset>=9750)throw Error('Directory limit exceeded');
   }
+  const today=pacificCivilDate(new Date());
+  const from=addCivilDays(today,-7),through=addCivilDays(today,380);
+  const matches=createMeetingMatcher(firstPacificFullMoon);
   const lodges=(data||[]).map(lodge=>({
+   occurrence_dates:occurrenceDates(lodge,from,through,matches),
    id:lodge.id,division_id:lodge.division_id,city:String(lodge.city||''),venue:String(lodge.venue_name||''),official_url:String(lodge.official_url||''),
    name:String(lodge.lodge_name||'').trim(),
    number:String(lodge.lodge_number||'').trim(),

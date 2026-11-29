@@ -1,7 +1,6 @@
 /* Pure Pacific-date and lodge-meeting helpers for the weekly digest.
    No database, email, or calendar mutations. */
-const week=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+import { createMeetingMatcher } from '../_shared/meeting-recurrence.mjs';
 export function pacificDate(input) {
  const date=input instanceof Date ? input : new Date(input);
  if(!Number.isFinite(date.getTime()))throw Error('Invalid Pacific date');
@@ -35,22 +34,12 @@ function meetingClock(value) {
  if(!match)return String(value||'');
  return String((Number(match[1])%12)+(match[3].toUpperCase()==='PM'?12:0)).padStart(2,'0')+':'+match[2];
 }
-export function statedMeetings(lodges,from,through) {
- const meetings=[];
+export function statedMeetings(lodges,from,through,firstFullMoon) {
+ const meetings=[],matches=createMeetingMatcher(firstFullMoon);
  for(let day=from;day<=through;day=addDays(day,1)){
-  const date=new Date(day+'T12:00:00Z');
-  const weekday=week[date.getUTCDay()];
-  const month=date.getUTCMonth();
-  const nth=Math.floor((date.getUTCDate()-1)/7)+1;
   for(const lodge of lodges||[]){
-   if(!lodge.active)continue;
-   const match=String(lodge.meeting_day||'').trim().match(/^(\d)(?:st|nd|rd|th)\s+(Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/i);
-   if(!match||Number(match[1])!==nth||match[2].toLowerCase()!==weekday.toLowerCase())continue;
+   if(!lodge.active||!matches(lodge,day))continue;
    const notes=String(lodge.meeting_notes||'');
-   if(/\bonly\b/i.test(notes)){
-    const allowed=months.map((abbr,i)=>new RegExp('\\b'+abbr+'\\b','i').test(notes)?i:-1).filter(i=>i>=0);
-    if(!allowed.includes(month))continue;
-   }
    const name=String(lodge.lodge_name||'').trim();
    const number=String(lodge.lodge_number||'').trim();
    meetings.push({
