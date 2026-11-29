@@ -44,6 +44,8 @@ export function createMeetingMatcher(firstFullMoon){
   const d=dateOf(iso),y=d.getUTCFullYear(),m=d.getUTCMonth(),weekday=d.getUTCDay();
   const raw=String(lodge.meeting_day??lodge.day??'').trim(),notes=String(lodge.meeting_notes??lodge.notes??'');
   if(!raw)return false;
+  // Explicit fixed-date exclusions apply to the actual Pacific meeting date, not the whole month.
+  if(m===6&&d.getUTCDate()===4&&/\bexcept (?:July 4(?:th)?|4th of July)\b/i.test(notes))return false;
   const rules=raw.split(';').map(parseRule);
   if(rules.some(r=>!r))return false; // fail closed on malformed schedules
   for(const r of rules){

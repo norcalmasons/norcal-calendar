@@ -39,6 +39,7 @@
  };
  const matchesSchedule=(lodge,date)=>{
   if(Array.isArray(lodge.occurrence_dates))return lodge.occurrence_dates.includes(isoOf(date));
+  if(date.getUTCMonth()===6&&date.getUTCDate()===4&&/\bexcept (?:July 4(?:th)?|4th of July)\b/i.test(String(lodge.notes||'')))return false;
   const m=String(lodge.day||'').match(/^(\d)(?:st|nd|rd|th)\s+(Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/i);
   if(!m)return false;
   return Number(m[1])===Math.floor((date.getUTCDate()-1)/7)+1
