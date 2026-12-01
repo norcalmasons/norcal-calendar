@@ -3,7 +3,8 @@
  const apiRoot='https://ltowvwvryodzrxtpattd.supabase.co/functions/v1/division-lodges';
  const el=id=>document.getElementById(id);
  const fields=['lodge_name','lodge_number','abbreviation','district','state','venue_name','address_line1','address_line2','zip_code','city','county','meeting_day','meeting_time','meeting_notes','official_url'];
- let rows=[],districts=[],selected=null,loading=false,canEdit=false;
+ let rows=[],districts=[],selected=null,loading=false,canEdit=false,saveBusy=false,loadSeq=0;
+ window.lodgeEditBusy=()=>saveBusy;
  const container=el('lodge-admin-list'),form=el('lodge-edit-form'),panel=el('lodge-edit-panel');
  if(!container||!form||!panel)return;
  function message(text,isError=false){
@@ -25,6 +26,7 @@
   if(!session?.access_token)throw Error('Inspector sign-in required');
   const query=new URLSearchParams({action});
   if(id)query.set('id',id);
+  if(action==='desk-directory'&&window.deskSelectedDivision!=null)query.set('division_id',String(window.deskSelectedDivision));
   const headers={'apikey':KEY,'Authorization':'Bearer '+session.access_token};
   if(body!==null)headers['content-type']='application/json';
   const response=await fetch(apiRoot+'?'+query,{method:body===null?'GET':'POST',headers,
@@ -100,7 +102,7 @@
   }
   const history=el('lodge-edit-history');
   history.classList.add('hidden');history.replaceChildren();
-  el('lodge-history-toggle').textContent='View Change History';
+  el('lodge-history-toggle').textContent='View Change History';el('lodge-history-toggle').classList.toggle('hidden',!canEdit);
   panel.classList.remove('hidden');
   render();
   if(scroll)panel.scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -122,7 +124,7 @@
  async function showHistory(){
   const root=el('lodge-edit-history');
   const toggle=el('lodge-history-toggle');
-  if(!selected)return;
+  if(!selected||!canEdit)return;
   if(!root.classList.contains('hidden')){
    root.classList.add('hidden');toggle.textContent='View Change History';return;
   }
@@ -152,13 +154,14 @@
   }
  }
  async function load(){
-  if(loading)return;
-  loading=true;message('Loading lodges…');
+  const seq=++loadSeq,generation=window.deskScopeGeneration;
+  loading=true;canEdit=false;selected=null;panel.classList.add('hidden');form.classList.add('hidden');container.replaceChildren();message('Loading lodges…');
+  el('desk-lodge-title').textContent=deskScopeLabel()+' — Lodges';
   try{
-   const data=await call('all');
+   const data=await call('desk-directory');if(seq!==loadSeq||generation!==window.deskScopeGeneration)return;
    rows=(data.lodges||[]).filter(l=>l.active!==false);
    districts=data.districts||[];
-   canEdit=data.staff?.role==='admin'&&state.staff?.role==='admin';
+   canEdit=data.can_edit===true;
    const codes=[...new Set([...districts.map(d=>d.code),...rows.map(l=>l.district)].filter(Boolean))].sort((a,b)=>Number(a)-Number(b));
    const filter=el('lodge-district-filter'),previous=filter.value;
    filter.replaceChildren(new Option('All districts',''));
@@ -168,10 +171,10 @@
    if(!selected){panel.classList.add('hidden');form.classList.add('hidden');render();}
    else choose(selected.id,false);
    message(rows.length+' lodges · '+(canEdit?'Select a lodge to edit its details or district.':'Select a lodge to view its details. Editing is reserved for administrators.'));
-  }catch(e){message(e.message,true);}
-  finally{loading=false;}
+  }catch(e){if(seq===loadSeq&&generation===window.deskScopeGeneration)message(e.message,true);}
+  finally{if(seq===loadSeq)loading=false;}
  }
- window.loadLodges=load;
+ window.loadLodges=load;window.closeLodgeEditor=close;
  el('lodge-list-refresh').onclick=load;
  el('lodge-search').addEventListener('input',render);
  el('lodge-district-filter').addEventListener('change',render);
@@ -189,7 +192,7 @@
  form.addEventListener('change',()=>saveFeedback());
  form.addEventListener('submit',async event=>{
   event.preventDefault();
-  if(!selected||!canEdit||state.staff?.role!=='admin'){
+  if(!selected||!canEdit||saveBusy){
    saveFeedback('Administrator access is required to edit lodges or assign districts.','error');
    return;
   }
@@ -201,7 +204,7 @@
   }
   if(!Object.keys(updates).length){saveFeedback('No changes to save. The lodge record is already up to date.');return;}
   const submit=form.querySelector('[type="submit"]');
-  submit.disabled=true;
+  saveBusy=true;submit.disabled=true;
   const originalLabel=submit.textContent;
   submit.textContent='Saving…';
   saveFeedback('Saving lodge changes…','pending');
@@ -216,7 +219,7 @@
   }catch(e){
    saveFeedback('Lodge changes were not saved: '+(e.message||'Unexpected error. Please try again.'),'error');
   }finally{
-   submit.disabled=false;
+   saveBusy=false;submit.disabled=false;
    submit.textContent=originalLabel;
   }
  });

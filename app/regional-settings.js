@@ -40,7 +40,8 @@
    picker.value=id?String(id):'';display(id);
   }catch(e){form.classList.add('hidden');note(e.message,true);}finally{if(seq===loadSeq)setBusy(false);}
  }
- window.loadRegionalSettings=()=>load();
+ window.loadRegionalSettings=preferred=>load(preferred);
+ window.regionalSettingsDirty=()=>dirty;window.regionalSettingsBusy=()=>busy;
  el('regional-settings-division').onchange=async e=>{
   const target=Number(e.target.value);
   if(dirty&&!await divisionQuestion('Discard unsaved changes to this division?',{title:'Unsaved settings',confirmLabel:'Discard changes'})){e.target.value=String(selected.division_id);return;}

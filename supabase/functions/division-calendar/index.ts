@@ -28,7 +28,7 @@ const goodEmail=(x:unknown)=>typeof x==='string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const clean=(s:unknown,n=1000)=>typeof s==='string'?s.trim().slice(0,n):'';
 const localOk=(v:unknown)=>typeof v==='string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(v) && !Number.isNaN(Date.parse(v));
 const parseUrl=(v:unknown)=>{const s=clean(v,1000);if(!s)return '';try{const x=new URL(s);return ['https:','http:'].includes(x.protocol)?x.href:'';}catch{return ''}};
-async function auth(req:Request){return await lookupIdentity(db,req)}
+async function auth(req:Request,regional=false){return await lookupIdentity(db,req,{regional})}
 async function setting(k:string, fallback:any){const {data}=await db.from('system_settings').select('setting_value').eq('setting_key',k).maybeSingle();return data?.setting_value??fallback}
 function sanitize(p:any,patch=false,allowOverride=false){
  const obj:Record<string,unknown>={};
@@ -109,12 +109,32 @@ Deno.serve(async req=>{
  if(origin&&!allowed.has(origin))return err('Origin not allowed',403,origin);
  try{
   const u=new URL(req.url), action=u.searchParams.get('action')||'config';
-  const a=await auth(req);
+  // Only explicitly scoped handlers and redacted directories accept regional staff; legacy account and system operations retain the original system-admin gate.
+  const a=await auth(req,scopedActions.has(action)||['me','desk-scope','desk-inspectors'].includes(action));
   if(a.staff && !['config','me'].includes(action)) await verifiedMfaRequired(a.user,a.token);
   // Keep the transitional system-admin-only gateway during regional conversion.
   const scopedAction=scopedActions.has(action)||((action==='submit'||action==='locate')&&!!a.staff);
   const requestedDivision=scopedAction?parseDivision(u.searchParams.get('division_id')):null;
   const scope=scopedAction?await eventScope(requiredStaff(a),requestedDivision,action==='event-undo'):[];
+  if(action==='desk-scope'){
+   if(req.method!=='GET')return err('GET required',405,origin);
+   const staff=requiredStaff(a),system=staff.role==='admin'&&staff.regional_role==='system_admin'&&staff.division_id===null;
+   const [divisions,assignments]=await Promise.all([db.from('divisions').select('id,name,onboarded').order('display_order'),db.from('staff_division_assignments').select('division_id,role').eq('staff_id',staff.id)]);
+   if(divisions.error||assignments.error)throw Error('Division directory unavailable');
+   const roles=new Map((assignments.data||[]).map(x=>[x.division_id,x.role]));
+   return json({divisions:(divisions.data||[]).map(d=>({id:d.id,name:d.name,onboarded:d.onboarded,event_access:d.onboarded&&(system||['division_admin','inspector'].includes(roles.get(d.id)||'')),lodge_edit:system||(d.onboarded&&roles.get(d.id)==='division_admin'),staff_edit:system}))},200,origin);
+  }
+  if(action==='desk-inspectors'){
+   if(req.method!=='GET')return err('GET required',405,origin);
+   requiredStaff(a);const id=parseDivision(u.searchParams.get('division_id'));if(id===null)throw Error('Select a division');
+   const {data:assigned,error:assignError}=await db.from('staff_division_assignments').select('staff_id,role,district').eq('division_id',id).order('district');
+   if(assignError)throw Error('Inspector directory unavailable');
+   const ids=[...new Set((assigned||[]).map(x=>x.staff_id))];
+   const people=ids.length?await db.from('staff_accounts').select('id,display_name,first_name,last_name').in('id',ids).is('removed_at',null):{data:[],error:null};
+   if(people.error)throw Error('Inspector directory unavailable');
+   const names=new Map((people.data||[]).map(x=>[x.id,String(x.display_name||[x.first_name,x.last_name].filter(Boolean).join(' ')||'Inspector')]));
+   return json({items:(assigned||[]).filter(x=>names.has(x.staff_id)).map(x=>({name:names.get(x.staff_id),role:x.role,district:x.district}))},200,origin);
+  }
   if(action==='event-scope'){
    const {data,error}=await db.from('divisions').select('id,name').in('id',scope).order('display_order');
    if(error)throw Error('Division directory unavailable');
@@ -516,6 +536,7 @@ Deno.serve(async req=>{
   }
   if(action==='staff'){
    requiredAdmin(a);
+   const selected=parseDivision(u.searchParams.get('division_id'));
    const [accounts,assignments,divisions,districts]=await Promise.all([
     db.from('staff_accounts').select('id,email,display_name,phone,role,regional_role,enabled,created_at,updated_at,removed_at,removed_by,first_name,middle_name,last_name,home_phone,mobile_phone,home_address,home_address2,city,state,zip,district,member_number').order('display_name'),
     db.from('staff_division_assignments').select('staff_id,division_id,role,district').order('division_id'),
@@ -525,7 +546,7 @@ Deno.serve(async req=>{
    for(const r of [accounts,assignments,divisions,districts])if(r.error)throw Error(r.error.message);
    const byStaff=new Map();
    for(const row of assignments.data||[]){const list=byStaff.get(row.staff_id)||[];list.push({division_id:row.division_id,role:row.role,district:row.district});byStaff.set(row.staff_id,list)}
-   return json({items:(accounts.data||[]).map(x=>({...x,assignments:byStaff.get(x.id)||[]})),divisions:divisions.data||[],districts:districts.data||[]},200,origin);
+   return json({items:(accounts.data||[]).filter(x=>selected===null||x.regional_role==='system_admin'||(byStaff.get(x.id)||[]).some((v:any)=>v.division_id===selected)).map(x=>({...x,assignments:byStaff.get(x.id)||[]})),divisions:divisions.data||[],districts:districts.data||[]},200,origin);
   }
   if(action==='staff-toggle'){
    if(req.method!=='POST')return err('POST required',405,origin);

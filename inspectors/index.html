@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NorCal Inspector Desk | Grand Lodge of California</title><meta name="description" content="Submit, change, or cancel Division IV Masonic calendar events.">
-<meta name="apple-mobile-web-app-title" content="NorCal Masons"><link rel="manifest" href="/inspectors/manifest.webmanifest?v=20261125a"><meta name="theme-color" content="#142d46"><link rel="icon" type="image/x-icon" href="/assets/favicon.ico?v=20261125a"><link rel="icon" type="image/png" sizes="256x256" href="/assets/favicon.png?v=20261125a"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261125a"><link rel="stylesheet" href="/app/styles.css?v=33"><link rel="stylesheet" href="/shared/header.css?v=2"><script defer src="/shared/header.js?v=6"></script><script defer src="/script.js?v=6"></script><script defer src="/app/bootstrap.js"></script><script defer src="/app/app.js?v=20261126-desk-scope2"></script>
-<script defer src="/app/lodges-admin.js?v=20261126-venue1"></script><script defer src="/app/corrections-admin.js?v=2"></script><script defer src="/app/site-settings-admin.js?v=20261126-desk-scope2"></script><script defer src="/app/regional-settings.js?v=1"></script><script defer src="/app/resources.js?v=20261126-desk-scope2"></script><script defer src="/app/newsletter-admin.js?v=5"></script>
+<meta name="apple-mobile-web-app-title" content="NorCal Masons"><link rel="manifest" href="/inspectors/manifest.webmanifest?v=20261125a"><meta name="theme-color" content="#142d46"><link rel="icon" type="image/x-icon" href="/assets/favicon.ico?v=20261125a"><link rel="icon" type="image/png" sizes="256x256" href="/assets/favicon.png?v=20261125a"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261125a"><link rel="stylesheet" href="/app/styles.css?v=34"><link rel="stylesheet" href="/shared/header.css?v=2"><script defer src="/shared/header.js?v=6"></script><script defer src="/script.js?v=6"></script><script defer src="/app/bootstrap.js"></script><script defer src="/app/app.js?v=20261130-division-filter"></script>
+<script defer src="/app/lodges-admin.js?v=20261130-division-filter"></script><script defer src="/app/corrections-admin.js?v=2"></script><script defer src="/app/site-settings-admin.js?v=20261126-desk-scope2"></script><script defer src="/app/regional-settings.js?v=2"></script><script defer src="/app/resources.js?v=20261126-desk-scope2"></script><script defer src="/app/newsletter-admin.js?v=5"></script>
 <script defer src="/app/mfa.js?v=9"></script><script defer src="/app/bulk-import.js?v=20261126-full2"></script>
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="robots" content="noindex,nofollow">
@@ -143,7 +143,7 @@
 </section>
 <section id="admin-view" class="hidden">
 <div class="admin-head"><div><div class="eyebrow">Inspector Desk</div><h2 id="welcome">Review Submissions</h2></div><div class="admin-status"><span class="chip" id="staff-role">User</span></div></div>
-<div class="form-grid desk-scope-bar"><label>Working division <select id="desk-division" disabled><option value="">Loading divisions…</option></select></label><p class="help" id="desk-division-caption" aria-live="polite">Select the division for event management.</p></div>
+<div class="desk-scope-bar"><div class="desk-scope-title"><strong>Working division</strong><p class="help" id="desk-division-caption" aria-live="polite">Loading division permissions…</p></div><div id="desk-division-buttons" class="desk-division-buttons" role="group" aria-label="Working division"></div><select id="desk-division" hidden aria-hidden="true" tabindex="-1" disabled><option value="">Loading divisions…</option></select></div>
 <nav class="tabs desk-tabs" aria-label="Inspector Desk sections">
 <button class="tab active" data-tab="dashboard" type="button">Dashboard</button>
 <button class="tab" data-tab="requests" type="button">Review Submissions</button>
@@ -156,18 +156,19 @@
 </details>
 <button class="tab" data-tab="resources" type="button">Resources</button>
 <button class="tab" data-tab="history" type="button">Status Log</button>
-<details class="desk-nav-menu admin-only hidden">
+<details class="desk-nav-menu">
 <summary>Administration <span class="desk-nav-chevron" aria-hidden="true"></span></summary>
 <div class="desk-nav-popover" role="group" aria-label="Administration">
-<button class="tab" data-tab="corrections" type="button">Corrections</button>
+<button class="tab admin-only hidden" data-tab="corrections" type="button">Corrections</button>
 <button class="tab" data-tab="lodges" type="button">Lodges</button>
-<button class="tab system-admin-only hidden" data-tab="staff" type="button">Inspectors</button>
+<button class="tab" data-tab="staff" type="button">Inspectors</button>
 <button class="tab system-admin-only hidden" data-tab="divisions" type="button">Divisions &amp; Districts</button>
 <button class="tab system-admin-only hidden" data-tab="newsletter" type="button">Newsletter</button>
 <button class="tab admin-only hidden" data-tab="regional-settings" type="button">Division Settings</button><button class="tab system-admin-only hidden" data-tab="settings" type="button">System Settings</button>
 </div>
 </details>
 </nav>
+<section id="desk-read-only-notice" class="panel hidden" aria-live="polite"><h3 id="desk-read-only-heading">Division information</h3><p id="desk-read-only-message"></p><div class="form-actions"><button type="button" class="secondary" id="desk-view-lodges">View Lodges</button><button type="button" class="secondary" id="desk-view-inspectors">View Inspectors</button></div></section>
 <section id="tab-dashboard" class="panel">
 <div class="review-title"><div><h3>Inspector Dashboard</h3>
 <p class="muted">Submissions awaiting publication, calendar delivery problems, and recent changes—all in one place.</p></div>
@@ -204,7 +205,7 @@
 </section>
 <section id="tab-lodges" class="panel hidden">
 
-<div class="review-title"><div><h3>Division IV Lodges</h3>
+<div class="review-title"><div><h3 id="desk-lodge-title">Lodges</h3>
 <p class="muted">Select a lodge to view its details and district. Administrators can edit lodge records and assign lodges to districts.</p></div>
 <button type="button" id="lodge-list-refresh" class="secondary">Refresh Lodges</button></div>
 <div class="lodge-filters">
@@ -213,7 +214,7 @@
 </div>
 <div id="lodge-admin-message" class="help" role="status" aria-live="polite"></div>
 <div class="lodge-admin-table-head"><strong>Lodge</strong><strong>District</strong><strong>Assigned inspector</strong><span></span></div>
-<div id="lodge-admin-list" class="lodge-admin-list" aria-label="Division IV lodge list"></div>
+<div id="lodge-admin-list" class="lodge-admin-list" aria-label="Selected division lodge list"></div>
 <div id="lodge-edit-panel" class="lodge-edit-panel hidden" aria-live="polite">
 <div class="review-title"><h3 id="lodge-edit-heading">Lodge Details</h3><button type="button" id="lodge-close" class="secondary">Close</button></div>
 <div id="lodge-view-summary" class="lodge-view-summary hidden"></div>
@@ -395,11 +396,11 @@
 <div class="wide form-actions"><button type="submit" class="primary">Save District</button><button type="button" id="district-clear" class="secondary">Cancel</button></div>
 </form></section>
 </div></div></section>
-<section id="tab-staff" class="panel hidden"><h3>Inspectors</h3>
-<p class="muted">System administrators manage staff sign-in, division and district assignments, and private contact records here. Removing access preserves previous publication decisions and activity history.</p>
-<div id="staff-list"></div>
-<div class="form-actions"><button type="button" id="toggle-removed" class="secondary">Show removed inspectors</button><button id="staff-new" type="button" class="secondary">Add New Inspector</button></div>
-<hr>
+<section id="tab-staff" class="panel hidden"><h3 id="desk-staff-title">Inspectors</h3>
+<p class="muted">Browse inspector assignments in the selected division. System administrators manage sign-in, assignments and private contact records.</p>
+<div class="filters"><label>Find an inspector<input id="staff-search" type="search" autocomplete="off" placeholder="Name or district"></label></div><div id="staff-list"></div>
+<div id="staff-management-actions" class="form-actions hidden"><button type="button" id="toggle-removed" class="secondary">Show removed inspectors</button><button id="staff-new" type="button" class="secondary">Add New Inspector</button></div>
+<div id="staff-editor" class="hidden"><hr>
 <h3 id="staff-form-mode">Add Inspector</h3>
 <p class="muted">These addresses and phone numbers are private. They will not appear in the public lodge directory. Fields marked * are required for new inspectors.</p>
 <form id="staff-form" class="form-grid" data-editing="0">
@@ -423,7 +424,7 @@
 <label>ZIP * <input name="zip" maxlength="10" inputmode="numeric" autocomplete="postal-code" placeholder="12345 or 12345-6789"></label>
 <input type="hidden" name="phone">
 <div class="wide form-actions"><button type="submit" class="primary">Save Inspector</button><button type="button" id="staff-form-clear" class="secondary">Clear Form</button></div>
-</form></section>
+</form></div></section>
 <section id="tab-newsletter" class="panel hidden" aria-labelledby="newsletter-admin-title">
 <div class="newsletter-page-heading">
   <div><h3 id="newsletter-admin-title">Division IV Newsletters</h3>

@@ -1,5 +1,5 @@
 import { validMeetingDay } from '../_shared/meeting-recurrence.mjs';
-import { requireRegionalAdmin, scopeQuery } from '../_shared/regional-auth.mjs';
+import { requireRegionalAdmin, scopeQuery, lookupIdentity, requireMfa } from '../_shared/regional-auth.mjs';
 // Development-only fail-closed project guard. Remove or parameterize for reviewed production release.
 if (Deno.env.get('SUPABASE_URL') !== 'https://ltowvwvryodzrxtpattd.supabase.co') throw new Error('Wrong project: NorCal Dev only');
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -31,6 +31,26 @@ Deno.serve(async req=>{
       .order('district',{ascending:true}).order('lodge_name',{ascending:true}).limit(1000);
    if(readError)throw readError;
    return reply({lodges:data||[],count:data?.length||0},200,origin);
+  }
+  if(action==='desk-directory'){
+   if(req.method!=='GET')return error('GET required',405,origin);
+   const identity=await lookupIdentity(db,req,{regional:true});if(!identity.staff)return error('Inspector sign-in required',403,origin);
+   await requireMfa(db,identity.user,identity.token);
+   const value=new URL(req.url).searchParams.get('division_id')||'';
+   if(!/^[1-9][0-9]{0,4}$/.test(value)||Number(value)>32767)return error('Select a division',400,origin);
+   const id=Number(value),staff=identity.staff;
+   const [division,assignments]=await Promise.all([db.from('divisions').select('id,onboarded').eq('id',id).maybeSingle(),db.from('staff_division_assignments').select('role').eq('staff_id',staff.id).eq('division_id',id)]);
+   if(division.error||assignments.error||!division.data)return error('Division unavailable',404,origin);
+   const canEdit=(staff.role==='admin'&&staff.regional_role==='system_admin'&&staff.division_id===null)||(staff.role==='admin'&&division.data.onboarded&&(assignments.data||[]).some(x=>x.role==='division_admin'));
+   const [lodges,districts,assigned]=await Promise.all([db.from('lodges').select(publicFields+(canEdit?',abbreviation,active':',active')).eq('division_id',id).eq('active',true).order('district').order('lodge_name').limit(1000),db.from('districts').select('district_code,district_name,division_id').eq('division_id',id).eq('active',true).order('district_code'),db.from('staff_division_assignments').select('staff_id,district').eq('division_id',id).eq('role','inspector').not('district','is',null)]);
+   if(lodges.error||districts.error||assigned.error)throw Error('Division directory unavailable');
+   const ids=[...new Set((assigned.data||[]).map(x=>x.staff_id))];
+   const people=ids.length?await db.from('staff_accounts').select('id,display_name').in('id',ids).is('removed_at',null):{data:[],error:null};
+   if(people.error)throw Error('Inspector directory unavailable');
+   const names=new Map((people.data||[]).map(x=>[x.id,String(x.display_name||'Inspector')]));
+   const byDistrict=new Map<string,string[]>();
+   for(const a of assigned.data||[]){const name=names.get(a.staff_id);if(!name||!a.district)continue;const list=byDistrict.get(a.district)||[];if(!list.includes(name))list.push(name);byDistrict.set(a.district,list);}
+   return reply({lodges:lodges.data||[],districts:(districts.data||[]).map(d=>({code:d.district_code,name:d.district_name,division_id:d.division_id,inspectors:byDistrict.get(d.district_code)||[]})),can_edit:canEdit},200,origin);
   }
   const staff=await inspector(req);
   if(staff.role!=='admin'&&['all','save','history'].includes(action))
