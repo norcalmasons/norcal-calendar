@@ -103,6 +103,11 @@ const deskDivisionRecord=id=>deskDivisions.find(d=>d.id===Number(id));
 function deskDivisionName(id){return deskDivisionRecord(id)?.name||divisionName(id)||(id?'Division '+id:'');}
 function deskScopeLabel(){return deskDivision===null?'All authorized divisions':deskDivisionName(deskDivision);}
 function deskPreference(){return 'norcal-desk-division-v2:'+deskIdentity;}
+const deskFilterIds=['filter-status','filter-type','filter-event-from','filter-event-to','filter-from','filter-to','request-date-range','event-status','event-range','event-sort','log-action','lodge-sort','staff-sort'];
+function deskSaveWorkspace(){if(!deskIdentity)return;try{localStorage.setItem('norcal-desk-workspace-v1:'+deskIdentity,JSON.stringify({tab:deskTab,filters:Object.fromEntries(deskFilterIds.map(id=>[id,$(id)?.value||'']))}));}catch{}}
+function deskRestoreWorkspace(){if(!deskIdentity)return 'dashboard';try{const saved=JSON.parse(localStorage.getItem('norcal-desk-workspace-v1:'+deskIdentity)||'{}');for(const id of deskFilterIds){const input=$(id),value=saved.filters?.[id];if(!input||typeof value!=='string')continue;if((input.type==='date'&&/^\d{4}-\d{2}-\d{2}$/.test(value))||(input.tagName==='SELECT'&&Array.from(input.options).some(o=>o.value===value)))input.value=value;}const tab=document.querySelector('.tab[data-tab="'+String(saved.tab||'').replace(/[^a-z-]/g,'')+'"]');if(tab&&!tab.classList.contains('hidden')&&!tab.closest('.desk-nav-menu.hidden'))return tab.dataset.tab;}catch{}return 'dashboard';}
+function deskOpenWorkspace(){return activateInspectorTab(deskRestoreWorkspace());}
+for(const id of deskFilterIds)$(id)?.addEventListener('change',deskSaveWorkspace);
 function deskDefaultDivision(){return deskDivisions.find(d=>d.id===state.staff?.division_id&&d.event_access)?.id??deskDivisions.find(d=>d.event_access)?.id??deskDivisions.find(d=>d.lodge_edit)?.id??deskDivisions[0]?.id??null;}
 function deskResetScope(){
  deskDivisions=[];deskDivision=null;deskScopeReady=false;deskScopePromise=null;deskScopeVersion++;
@@ -205,7 +210,7 @@ function show(view){
  for(const k of ['public','signin','admin'])$(k+'-view').classList.toggle('hidden',k!==view);
  for(const k of ['public','signin','admin'])$('nav-'+k).classList.toggle('active',k===view);
  $('notice').classList.add('hidden');window.scrollTo({top:0});
- if(view==='admin'&&!$('admin-view').classList.contains('mfa-locked'))activateInspectorTab('dashboard');
+ if(view==='admin'&&!$('admin-view').classList.contains('mfa-locked'))deskOpenWorkspace();
 }
 
 // Branded, accessible confirmation dialogs (rather than browser-name alerts).
@@ -418,7 +423,7 @@ async function identity(){
  $('admin-view').classList.toggle('mfa-locked',blocked);
  window.divisionSecurityInit?.(m.staff,m.mfa);
  // Restore the first work tab only after the server confirms an AAL2 session.
- if(wasLocked&&!blocked&&state.view==='admin')void activateInspectorTab('dashboard');
+ if(wasLocked&&!blocked&&state.view==='admin')void deskOpenWorkspace();
 }
 window.divisionRefreshIdentity=identity;
 function divisionName(id){return (state.config?.divisions||[]).find(d=>d.id===Number(id))?.name||''}
@@ -660,6 +665,7 @@ $('modify-form').onsubmit=async e=>{
     if(String(f[k]??'')!==String(state.original[k]??''))changes[k]=f[k];
    }
    if(!Object.keys(changes).length)throw Error('Nothing changed. Edit at least one field.');
+   if(!await divisionQuestion(previewEvent({...state.original,...changes}),{title:'Preview Updated Calendar Listing',cancelLabel:'Back to Edit',confirmLabel:'Submit Update'}))return;
   }
   const {data:{session}}=await db.auth.getSession();
   if(!session)throw Error('Sign in with the original contact email');
@@ -761,7 +767,8 @@ function inspectorEditor(host, initial, save, buttonLabel='Save Inspector Revisi
  const caption=document.createElement('span');caption.textContent=buttonLabel==='Save & Update Calendar'?'Saving updates the published event and queues Google Calendar synchronization.':'Changes await inspector verification before calendar publication.';
  const submit=document.createElement('button');submit.type='submit';submit.className='primary';submit.textContent=buttonLabel;
  const discard=document.createElement('button');discard.type='button';discard.className='secondary';discard.textContent='Discard';
- discard.onclick=()=>host.replaceChildren();
+ discard.onclick=async()=>{if(f.dataset.dirty==='1'&&!await divisionQuestion('Discard these unsaved changes?',{title:'Discard edits',confirmLabel:'Discard changes'}))return;host.replaceChildren();};
+ f.addEventListener('input',()=>{f.dataset.dirty='1'});f.addEventListener('change',()=>{f.dataset.dirty='1'});
  controls.append(caption,discard,submit);f.append(controls);
  f.onsubmit=async e=>{
   e.preventDefault();busy(submit,true);
@@ -770,7 +777,7 @@ function inspectorEditor(host, initial, save, buttonLabel='Save Inspector Revisi
    const data=values(f);
    const obj={};for(const key of editorFields)obj[key]=data[key]??(key==='location_tbd'?false:'');
    const result=await save(obj);
-   if(f.isConnected)formFeedback(f,result===false?'No changes saved.':'Changes saved.',result===false?'pending':'success');
+   if(f.isConnected){if(result!==false)f.dataset.dirty='0';formFeedback(f,result===false?'No changes saved.':'Changes saved.',result===false?'pending':'success');}
   }catch(error){formFeedback(f,'Not saved: '+error.message,'error')}finally{busy(submit,false)}
  };
  host.replaceChildren(f);
@@ -849,19 +856,19 @@ async function showCoordinationAdvisory(host,fields,currentEventId){
     year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(' ','T');
   const lodgeName=String(fields.hosted_by||'').toLowerCase().trim();
   const district=String(fields.district||'').trim();
-  const matches=(Array.isArray(data.events)?data.events:[]).filter(event=>{
+  const city=hostKey(fields.location_city);const matches=(Array.isArray(data.events)?data.events:[]).filter(event=>{
    if(event.id===currentEventId)return false;
    const sameLodge=!!lodgeName&&String(event.hosted_by||'').toLowerCase().trim()===lodgeName;
    const sameDistrict=!!district&&String(event.district||'').trim()===district;
-   if(!sameLodge&&!sameDistrict)return false;
+   const sameCity=!!city&&hostKey(event.location_city)===city;if(!sameLodge&&!sameDistrict&&!sameCity)return false;
    return localTime(event.starts_at)<end&&localTime(event.ends_at)>start;
   });
   if(!host.isConnected)return;
   host.replaceChildren();
   const heading=document.createElement('strong');heading.textContent='Calendar coordination (advisory only)';
   const note=document.createElement('p');note.textContent=matches.length
-   ?matches.length+' potentially overlapping published event(s) in the same lodge or district: '+matches.slice(0,3).map(e=>e.title).join('; ')+(matches.length>3?'; and more':'')+'. Communicate with the hosts if useful. This does not prevent publication or change the lodge’s authority to schedule.'
-   :'No overlapping published events found for this lodge or district in the selected month. This check does not include unpublished submissions.';
+   ?matches.length+' potentially overlapping published event(s) in the same lodge, district or city: '+matches.slice(0,3).map(e=>e.title).join('; ')+(matches.length>3?'; and more':'')+'. Communicate with the hosts if useful. This does not prevent publication or change the lodge’s authority to schedule.'
+   :'No overlapping published events found for this lodge, district or city in the selected month. This check does not include unpublished submissions.';
   host.append(heading,note);
  }catch{
   host.textContent='Calendar coordination check unavailable. Inspectors may review the public calendar manually. Publication is not blocked.';
@@ -935,7 +942,7 @@ async function review(id,decision,version){
   if(decision==='needs_correction'&&!note.trim())throw Error('Explain what needs correction in the message to the submitter');
   actionFeedback($('review-actions'),'Saving publication decision…','pending');
   const result=await api('review',{id,decision,note,expected_version:version});
-  await loadRequests(page);await detail(id);
+  await loadRequests(page);await detail(id);void refreshDeskCounts();
   actionFeedback($('review-actions'),result.notice||'Publication decision saved.');
  }catch(e){actionFeedback($('review-actions'),'Not saved: '+e.message,'error')}
 }
@@ -953,6 +960,8 @@ function dashboardElement(tag,className,textValue){
  if(textValue!==undefined)n.textContent=String(textValue);
  return n;
 }
+let countScopeVersion=-1;
+async function refreshDeskCounts(){const version=deskScopeVersion;if(version!==countScopeVersion){setDeskCount('desk-pending-count',null);setDeskCount('desk-correction-count',null);countScopeVersion=version;}if(deskDivision!==null&&!deskDivisionRecord(deskDivision)?.event_access)return;try{const d=await api('dashboard');if(version!==deskScopeVersion)return;setDeskCount('desk-pending-count',Number(d.counts?.pending||0));setDeskCount('desk-correction-count',d.counts?.directory_corrections);}catch{}}
 function setDeskCount(id,value){const n=$(id);n.textContent=String(value??'');n.classList.toggle('hidden',!Number.isFinite(value)||value===0);}
 async function loadDashboard(){
  const scopeVersion=deskScopeVersion;const stats=$('dashboard-stats'),requests=$('dashboard-requests'),failures=$('dashboard-failures'),recent=$('dashboard-recent');
@@ -1146,7 +1155,7 @@ async function activateInspectorTab(key,recordDivision=null){
  try{await ensureDeskScope();}catch(ex){toast(ex.message,true);return;}
  if(recordDivision&&deskDivision===null&&deskDivisionRecord(recordDivision)?.event_access){deskDivision=Number(recordDivision);deskScopeVersion++;}
  if(key!=='dashboard'&&deskScopedTabs.has(key)&&deskDivision===null){deskDivision=deskDefaultDivision();deskScopeVersion++;}
- deskTab=key;refreshDeskScopeUI();setDeskCount('desk-pending-count',null);setDeskCount('desk-correction-count',null);
+ deskTab=key;refreshDeskScopeUI();deskSaveWorkspace();void refreshDeskCounts();
  all('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===key));
  all('.desk-nav-menu').forEach(menu=>{
   menu.classList.toggle('active',!!menu.querySelector('.tab.active'));
@@ -1301,13 +1310,13 @@ async function loadStaff(){
  $('desk-staff-title').textContent=deskScopeLabel()+' — Inspectors';
  $('staff-management-actions').classList.toggle('hidden',!full);if(!full)$('staff-editor').classList.add('hidden');
  try{
-  if(!full){const r=await api('desk-inspectors',null,{division_id:division});if(generation!==deskScopeVersion)return;root.replaceChildren();const q=$('staff-search').value.trim().toLowerCase();for(const s of r.items||[]){if(q&&![(s.name||''),(s.district||'')].some(v=>v.toLowerCase().includes(q)))continue;const row=document.createElement('div');row.className='staff-row';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=s.name;const meta=document.createElement('small');meta.textContent=(s.role==='division_admin'?'Division Administrator':'Inspector')+(s.district?' · District '+s.district:' · At large');info.append(title,document.createElement('br'),meta);const view=document.createElement('span');view.className='muted';view.textContent='View only';row.append(info,view);root.append(row);}if(!root.children.length)root.textContent='No inspectors match this division and search.';return;}
+  if(!full){const r=await api('desk-inspectors',null,{division_id:division});if(generation!==deskScopeVersion)return;root.replaceChildren();const q=$('staff-search').value.trim().toLowerCase();for(const s of [...(r.items||[])].sort((a,b)=>$('staff-sort').value==='district'?String(a.district||'99999').localeCompare(String(b.district||'99999'),undefined,{numeric:true})||a.name.localeCompare(b.name):a.name.localeCompare(b.name))){if(q&&![(s.name||''),(s.district||'')].some(v=>v.toLowerCase().includes(q)))continue;const row=document.createElement('div');row.className='staff-row';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=s.name;const meta=document.createElement('small');meta.textContent=(s.role==='division_admin'?'Division Administrator':'Inspector')+(s.district?' · District '+s.district:' · At large');info.append(title,document.createElement('br'),meta);const view=document.createElement('span');view.className='muted';view.textContent='View only';row.append(info,view);root.append(row);}if(!root.children.length)root.textContent='No inspectors match this division and search.';return;}
   const r=await api('staff',null,{division_id:division});if(generation!==deskScopeVersion)return;
   staffDivisions=r.divisions||[];staffDistricts=r.districts||[];
   if($('staff-form').dataset.editing!=='1')renderStaffAssignments();
   root.replaceChildren();
   const search=$('staff-search').value.trim().toLowerCase();
-  const list=(r.items||[]).filter(x=>showRemovedInspectors||!x.removed_at).filter(x=>!search||[x.display_name,x.email,inspectorDistrictLabel(x)].some(v=>String(v||'').toLowerCase().includes(search)));
+  const list=(r.items||[]).filter(x=>showRemovedInspectors||!x.removed_at).filter(x=>!search||[x.display_name,x.email,inspectorDistrictLabel(x)].some(v=>String(v||'').toLowerCase().includes(search))).sort((a,b)=>$('staff-sort').value==='district'?String(a.assignments?.find(x=>x.division_id===division)?.district||'99999').localeCompare(String(b.assignments?.find(x=>x.division_id===division)?.district||'99999'),undefined,{numeric:true})||String(a.display_name||a.email).localeCompare(String(b.display_name||b.email)):String(a.display_name||a.email).localeCompare(String(b.display_name||b.email)));
   for(const s of list){
    const row=document.createElement('div');row.className='staff-row';
    const info=document.createElement('div');
@@ -1405,6 +1414,7 @@ async function loadStaff(){
  }catch(e){root.textContent=e.message;toast(e.message,true)}
 }
 $('toggle-removed').onclick=()=>{showRemovedInspectors=!showRemovedInspectors;loadStaff();};
+$('staff-sort').onchange=()=>loadStaff();
 let staffSearchTimer;$('staff-search').oninput=()=>{clearTimeout(staffSearchTimer);staffSearchTimer=setTimeout(()=>{if(deskTab==='staff')loadStaff()},250);};
 $('staff-form').addEventListener('invalid',e=>{
  if(e.currentTarget.querySelector(':invalid')!==e.target)return;

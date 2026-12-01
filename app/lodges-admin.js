@@ -51,7 +51,7 @@
   const list=rows.filter(l=>
    (!districtFilter||l.district===districtFilter)&&
    (!query||[l.lodge_name,l.lodge_number,l.district,l.city,l.county].some(v=>String(v||'').toLowerCase().includes(query)))
-  ).sort((a,b)=>Number(a.district)-Number(b.district)||a.lodge_name.localeCompare(b.lodge_name));
+  ).sort((a,b)=>el('lodge-sort').value==='name'?a.lodge_name.localeCompare(b.lodge_name):el('lodge-sort').value==='number'?String(a.lodge_number).localeCompare(String(b.lodge_number),undefined,{numeric:true}):Number(a.district)-Number(b.district)||a.lodge_name.localeCompare(b.lodge_name));
   for(const lodge of list){
    const row=document.createElement('button');
    row.type='button';row.className='lodge-admin-row';
@@ -60,13 +60,13 @@
    name.append(cell('strong',lodge.lodge_name),cell('small','Lodge No. '+lodge.lodge_number+' · '+(lodge.city||'')));
    row.append(name,cell('span','District '+lodge.district,'lodge-district'),
     cell('span',inspectorNames(lodge.district),'lodge-inspector'),cell('span',canEdit?'Edit →':'View →','lodge-edit-action'));
-   row.onclick=()=>choose(lodge.id);
+   row.onclick=async()=>{if(saveBusy)return;if(form.dataset.dirty==='1'&&selected?.id!==lodge.id&&!await divisionQuestion('Discard unsaved lodge edits?',{title:'Switch lodge',confirmLabel:'Discard changes'}))return;choose(lodge.id);};
    container.append(row);
   }
   if(!list.length)container.textContent=rows.length?'No lodges match your search or district filter.':'No lodges found.';
  }
  function choose(id,scroll=true){
-  saveFeedback();
+  saveFeedback();form.dataset.dirty='0';
   selected=rows.find(x=>x.id===id)||null;
   if(!selected){panel.classList.add('hidden');form.classList.add('hidden');return;}
   el('lodge-edit-heading').textContent=(canEdit?'Edit ':'View ')+selected.lodge_name+' Lodge No. '+selected.lodge_number;
@@ -118,7 +118,7 @@
   select.value=current||'';
  }
  function close(){
-  saveFeedback();
+  saveFeedback();form.dataset.dirty='0';
   selected=null;panel.classList.add('hidden');form.classList.add('hidden');render();
  }
  async function showHistory(){
@@ -177,8 +177,8 @@
  window.loadLodges=load;window.closeLodgeEditor=close;
  el('lodge-list-refresh').onclick=load;
  el('lodge-search').addEventListener('input',render);
- el('lodge-district-filter').addEventListener('change',render);
- el('lodge-close').onclick=close;
+ el('lodge-district-filter').addEventListener('change',render);el('lodge-sort').addEventListener('change',render);
+ el('lodge-close').onclick=async()=>{if(saveBusy)return;if(form.dataset.dirty==='1'&&!await divisionQuestion('Discard unsaved lodge edits?',{title:'Close lodge',confirmLabel:'Discard changes'}))return;close();};
  el('lodge-reload').onclick=()=>{if(selected)choose(selected.id);};
  el('lodge-history-toggle').onclick=showHistory;
  // HTML validation can block the submit event before the API is called.
@@ -188,8 +188,8 @@
   const label=event.target.closest('label')?.textContent.trim()||'a lodge field';
   saveFeedback('Not saved. Please correct '+label+': '+event.target.validationMessage,'error');
  },true);
- form.addEventListener('input',()=>saveFeedback());
- form.addEventListener('change',()=>saveFeedback());
+ form.addEventListener('input',()=>{form.dataset.dirty='1';saveFeedback('Unsaved changes','pending');});
+ form.addEventListener('change',()=>{form.dataset.dirty='1';saveFeedback('Unsaved changes','pending');});
  form.addEventListener('submit',async event=>{
   event.preventDefault();
   if(!selected||!canEdit||saveBusy){

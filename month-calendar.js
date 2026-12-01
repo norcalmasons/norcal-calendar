@@ -30,7 +30,7 @@
   const params=new URL(location.href).searchParams;
   const current= getParts(new Date().toISOString()).month;
   let month=validMonth.test(params.get('month')||'')?params.get('month'):current;
-  let events=[],selectedDay=null,loadingRequest=0,downloadUrl=null;
+  let events=[],activeDivisions=[],selectedDay=null,loadingRequest=0,downloadUrl=null;
   const scopedEvents=()=>events.filter(e=>!division.value||String(e.division_id)===division.value);
   const monthEvents=()=>scopedEvents().filter(e=>(!category.value||e.event_type===category.value)&&
     (!lodge.value||e.hosted_by===lodge.value)&&(!district.value||e.district===district.value));
@@ -101,7 +101,7 @@
     return row;
   }
   function renderList(){
-    title.textContent=fullMonth(month);
+    title.textContent=(division.value?scope.names[division.value]+' · ':'')+fullMonth(month);
     const matched=monthEvents().filter(e=>!selectedDay||getParts(e.starts_at).day===selectedDay);
     matched.sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
     summary.textContent=selectedDay
@@ -109,6 +109,7 @@
       : matched.length+' published '+(matched.length===1?'event':'events')+' this month';
     list.replaceChildren();
     if(!matched.length){
+      if(division.value&&activeDivisions.length&&!activeDivisions.some(d=>String(d.id)===division.value)){list.append(make('p','month-events-empty','This division is not yet activated for public calendar events.'));return;}
       list.append(make('p','month-events-empty',selectedDay
         ? 'No published events match this date and the selected filters. Select another date or show all days.'
         : 'No published events match this month and the selected filters.'));
@@ -212,6 +213,7 @@
       if(!response.ok)throw Error('The public events service is temporarily unavailable');
       const body=await response.json();
       if(ticket!==loadingRequest)return;
+      activeDivisions=Array.isArray(body.divisions)?body.divisions:[];
       events=(Array.isArray(body.events)?body.events:[])
         .filter(e=>uuid.test(String(e.id||''))&&getParts(e.starts_at).month===month)
         .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));

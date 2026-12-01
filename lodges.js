@@ -16,7 +16,7 @@
   const d=district.value;
   let shown=0;
   for(const card of cards){
-   const okay=(!query||card.dataset.filter.includes(query))&&(d==='all'||card.dataset.district===d);
+   const okay=(!division.value||String(card.dataset.division||'4')===division.value)&&(!query||card.dataset.filter.includes(query))&&(d==='all'||card.dataset.district===d);
    card.hidden=!okay;
    if(okay)shown++;
   }
@@ -33,7 +33,7 @@
   const official=/^https:\/\//i.test(l.official_url||'')?String(l.official_url):'';
   const map='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent([l.venue_name,l.address_line1,l.address_line2,l.city,l.state,l.zip_code].filter(Boolean).join(', '));
   const text=[l.lodge_name,'lodge',l.lodge_number,l.district,l.city,l.county,l.meeting_day,l.meeting_time].join(' ').toLowerCase();
-  return '<article class="lodge-card" data-filter="'+h(text)+'" data-district="'+d+'">'+
+  return '<article class="lodge-card" data-filter="'+h(text)+'" data-district="'+d+'" data-division="'+h(l.division_id)+'">'+
    '<div class="lodge-card-head"><div><span class="lodge-number">LODGE NO. '+number+'</span><h3>'+name+'</h3></div><span class="district-tag">District '+d+'</span></div>'+
    '<div class="lodge-card-body"><p><span class="lodge-icon">⌖</span><span>'+street+'<br><small>'+city+', '+state+(county?' · '+county+' County':'')+'</small></span></p>'+
    '<p><span class="lodge-icon">◷</span><span>'+day+(time?' at '+time:'')+'<br><small>'+notes+'</small></span></p></div>'+
@@ -62,7 +62,7 @@
   if(note)note.textContent='Showing regional lodge records maintained by authorized administrators. Meeting information may change; confirm with your lodge before traveling.';
   refreshIndex();applyFilter();
  }
- division.addEventListener('change',()=>{scope.set(division.value);district.value='all';if(allLodges.length)render(allLodges);});
+ division.addEventListener('change',()=>{scope.set(division.value);district.value='all';if(allLodges.length)render(allLodges);else applyFilter();});
  main.addEventListener('click',e=>{const b=e.target.closest('button[data-lodge]');if(!b)return;const form=document.querySelector('#lodge-correction form');if(form?.elements.lodge){form.elements.lodge.value=b.dataset.lodge;document.getElementById('lodge-correction').scrollIntoView({behavior:'smooth'});form.elements.type?.focus();}});
  search.addEventListener('input',applyFilter);
  district.addEventListener('change',applyFilter);
@@ -75,7 +75,7 @@
    const data=await res.json();
    if(!Array.isArray(data.lodges)||!data.lodges.length)throw Error('No lodge records');
    allLodges=data.lodges;render(allLodges);
-   try{const response=await fetch(endpoint.replace('division-lodges?action=public','division-stated-meetings'));if(!response.ok)return;const schedules=await response.json();const now=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());for(const lodge of schedules.lodges||[]){const date=lodge.occurrence_dates?.find(d=>d>=now);if(date)nextDates.set(lodge.id,new Intl.DateTimeFormat('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(new Date(date+'T12:00:00Z')));}render(allLodges);}catch{}
+   try{const response=await fetch(endpoint.replace('division-lodges?action=public','division-stated-meetings'));if(!response.ok)return;const schedules=await response.json();const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));const now=p.year+'-'+p.month+'-'+p.day;for(const lodge of schedules.lodges||[]){const date=lodge.occurrence_dates?.find(d=>d>=now);if(date)nextDates.set(lodge.id,new Intl.DateTimeFormat('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(new Date(date+'T12:00:00Z')));}render(allLodges);}catch{}
   }catch(e){
    if(note)note.textContent='Live lodge updates are temporarily unavailable. Live records could not be loaded; the fallback directory is limited to Division IV. Please verify details with each lodge.';
    console.warn('Using static lodge directory fallback',e);

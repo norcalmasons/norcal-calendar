@@ -132,7 +132,7 @@
   showMessage('Loading private correction requests…');
   try{
    const result=await request('list',null,{status:status.value});if(seq!==loadSeq||generation!==window.deskScopeGeneration)return;
-   items=Array.isArray(result.items)?result.items:[];
+   items=Array.isArray(result.items)?result.items:[];void refreshDeskCounts();
    chosen=items.some(item=>item.id===(prefer||chosen))?(prefer||chosen):(items[0]?.id||null);
    renderList();
    if(chosen)await renderDetail(chosen);
