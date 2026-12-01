@@ -355,6 +355,8 @@ function locationControls(form){
   if(!online&&!toggle.checked&&form.id!=='modify-form'&&!form.elements.location_state.value)form.elements.location_state.value='CA';
   details.classList.toggle('tbd-selected',toggle.checked&&!online);
   details.classList.toggle('online-selected',online);
+  const description=details.querySelector('[data-location-description]');
+  if(description)description.textContent=online?'Online meeting link':toggle.checked?'Location to be determined':eventMode?.value==='hybrid'?'Venue, street address, city, state, ZIP code and online meeting link':'Venue, street address, city, state and ZIP code';
   if(online)details.open=true;
  }
  toggle.addEventListener('change',()=>{
@@ -364,7 +366,8 @@ function locationControls(form){
  eventMode?.addEventListener('change',update);
  eventType?.addEventListener('change',update);
  districtField?.addEventListener('change',update);
- form.addEventListener('invalid',e=>{if(details.contains(e.target))details.open=true;},true);
+ // Reveal the relevant collapsed section before the browser focuses an invalid field.
+ form.addEventListener('invalid',e=>{const section=e.target.closest('details.form-section');if(section&&form.contains(section))section.open=true;},true);
  update();
  return update;
 }

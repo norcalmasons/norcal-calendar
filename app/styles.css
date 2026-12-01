@@ -570,3 +570,13 @@ body.inspector-desk-mode #admin-view>section>.panel{margin-top:15px}
 
 /* Shared division navigation and access labels in the Inspector Desk. */
 .desk-scope-bar{border:1px solid #d6e0e7;border-radius:10px;background:#f5f8fa;padding:14px 16px;margin:12px 0 18px}.desk-scope-title{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}.desk-scope-title .help{margin:0}.desk-division-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.desk-division-filter{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;min-width:104px;flex:1;padding:10px 12px;background:#fff;border:1px solid #b9cbd8;border-radius:7px;color:#18364d;cursor:pointer}.desk-division-filter strong{font-size:14px}.desk-division-filter small{font-size:11px;font-weight:500}.desk-division-filter[aria-pressed=true]{background:#142d46;color:#fff;border-color:#142d46}.desk-division-filter:disabled{opacity:.55;cursor:default}.desk-division-filter:focus-visible{outline:3px solid #bd984a;outline-offset:2px}@media(max-width:600px){.desk-division-filter{min-width:calc(33.33% - 8px);padding:8px 5px}.desk-division-filter strong{font-size:12px}.desk-division-filter small{font-size:10px}.desk-scope-bar{padding:10px}}
+
+/* Public event disclosure summaries: concise descriptions beneath the title. */
+details.form-section>summary.event-section-summary,details.location-details.form-section>summary.event-section-summary{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:3px;list-style:none;padding:14px 2px}
+details.form-section>summary.event-section-summary::-webkit-details-marker{display:none}
+details.form-section>summary.event-section-summary::marker{content:''}
+details.form-section>summary.event-section-summary .location-summary-title{display:inline-flex;align-items:baseline;gap:7px}
+details.form-section>summary.event-section-summary .location-summary-title:before{content:"▸";color:var(--navy);font-size:13px;flex-shrink:0}
+details.form-section[open]>summary.event-section-summary .location-summary-title:before{content:"▾"}
+.event-section-description{display:block;margin-left:17px;color:var(--muted);font-size:12px;font-weight:500;line-height:1.5}
+summary.event-section-summary:focus-visible{outline:2px solid #8ab0d8;outline-offset:3px;border-radius:3px}

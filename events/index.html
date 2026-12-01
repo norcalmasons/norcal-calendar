@@ -2,9 +2,9 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NorCal Event Submissions | Grand Lodge of California</title><meta name="description" content="Submit, change, or cancel a Division IV Masonic event. An inspector verifies submissions for accurate, coordinated publication on the Division calendar. Lodges independently schedule their activities.">
-<meta name="apple-mobile-web-app-title" content="NorCal Masons"><link rel="manifest" href="/manifest.webmanifest?v=20261125a"><meta name="theme-color" content="#142d46"><link rel="icon" type="image/x-icon" href="/assets/favicon.ico?v=20261125a"><link rel="icon" type="image/png" sizes="256x256" href="/assets/favicon.png?v=20261125a"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261125a"><link rel="stylesheet" href="/app/styles.css?v=33"><link rel="stylesheet" href="/shared/header.css?v=2"><script defer src="/shared/header.js?v=6"></script><script defer src="/script.js?v=6"></script><script defer src="/app/bootstrap.js"></script><script defer src="/app/app.js?v=20261126-desk-scope2"></script>
-<script defer src="/app/lodges-admin.js?v=20261126-venue1"></script><script defer src="/app/corrections-admin.js?v=2"></script><script defer src="/app/site-settings-admin.js?v=20261126-desk-scope2"></script><script defer src="/app/regional-settings.js?v=1"></script><script defer src="/app/resources.js?v=20261126-desk-scope2"></script><script defer src="/app/newsletter-admin.js?v=5"></script>
-<script defer src="/app/mfa.js?v=9"></script>
+<meta name="apple-mobile-web-app-title" content="NorCal Masons"><link rel="manifest" href="/manifest.webmanifest?v=20261125a"><meta name="theme-color" content="#142d46"><link rel="icon" type="image/x-icon" href="/assets/favicon.ico?v=20261125a"><link rel="icon" type="image/png" sizes="256x256" href="/assets/favicon.png?v=20261125a"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261125a"><link rel="stylesheet" href="/app/styles.css?v=35"><link rel="stylesheet" href="/shared/header.css?v=2"><script defer src="/shared/header.js?v=6"></script><script defer src="/script.js?v=6"></script><script defer src="/app/bootstrap.js"></script><script defer src="/app/app.js?v=20261130-form-hints"></script>
+<script defer src="/app/lodges-admin.js?v=20261130-division-filter"></script><script defer src="/app/corrections-admin.js?v=3"></script><script defer src="/app/site-settings-admin.js?v=20261126-desk-scope2"></script><script defer src="/app/regional-settings.js?v=3"></script><script defer src="/app/resources.js?v=20261126-desk-scope2"></script><script defer src="/app/newsletter-admin.js?v=5"></script>
+<script defer src="/app/mfa.js?v=9"></script><script defer src="/app/bulk-import.js?v=20261126-full2"></script>
 
 <link rel="canonical" href="https://dev.norcalmasons.org/events/">
 <meta property="og:type" content="website">
@@ -62,7 +62,7 @@
 <label class="wide"><span class="field-caption">Public event description <span class="req" aria-label="required">*</span></span><textarea name="public_description" rows="4" maxlength="4000" required placeholder="Add details, agenda, or special instructions for attendees."></textarea></label>
 </div>
 <label class="checkline location-tbd-toggle location-tbd-control"><input id="new-location-tbd" type="checkbox" name="location_tbd"> <strong>Location TBD</strong></label>
-<details id="new-location-details" class="location-details form-section"><summary><span class="location-summary-title">Location details</span></summary>
+<details id="new-location-details" class="location-details form-section"><summary class="event-section-summary"><span class="location-summary-title">Location Details</span><span class="event-section-description" data-location-description>Venue, street address, city, state and ZIP code</span></summary>
 <p class="help">In-person and hybrid events need a venue, street address, city, state and ZIP unless Location TBD is selected. Online-only events need a meeting link instead.</p>
 <div class="form-grid"><label class="wide virtual-link-field hidden"><span class="field-caption">Online meeting link <span class="req" aria-label="required">*</span></span><input name="virtual_meeting_url" type="url" placeholder="https://example.org/meeting"></label></div>
 <div class="form-grid location-inputs">
@@ -74,7 +74,7 @@
 <label><span class="field-caption">ZIP Code <span class="req" aria-label="required">*</span></span><input name="location_zip" placeholder="Example: 95624" required inputmode="numeric" autocomplete="postal-code" maxlength="10" pattern="[0-9]{5}(-[0-9]{4})?" title="Enter a 5-digit ZIP code or ZIP+4"></label>
 </div>
 </details>
-<details class="form-section"><summary>More event information <span class="location-hint">— Optional</span></summary>
+<details class="form-section"><summary class="event-section-summary"><span class="location-summary-title">Additional Event Information (Optional)</span><span class="event-section-description">Cost, attire, attendees, registration, payment and flyer links</span></summary>
 <div class="form-grid">
 <label>Cost (optional) <input name="cost_details" list="cost-choices" maxlength="180" placeholder="Choose or enter: Free, $20, dinner $25, donation..."></label>
 <label>Dress / attire <input name="attire" list="attire-choices" placeholder="Choose or enter: Coat and tie, casual..."></label><label>Attendees <input name="invited_audience" list="audience-choices" placeholder="Choose or enter: All Masons, guests..."></label>
@@ -131,7 +131,7 @@
 <label>Cost (optional) <input name="cost_details" list="cost-choices" maxlength="180" placeholder="Free, $20, dinner $25, donation..."></label>
 </div>
 <label class="checkline location-tbd-toggle location-tbd-control"><input id="edit-location-tbd" type="checkbox" name="location_tbd"> <strong>Location TBD</strong></label>
-<details id="edit-location-details" class="location-details form-section"><summary><span class="location-summary-title">Location details</span></summary>
+<details id="edit-location-details" class="location-details form-section"><summary class="event-section-summary"><span class="location-summary-title">Location Details</span><span class="event-section-description" data-location-description>Venue, street address, city, state and ZIP code</span></summary>
 <div class="form-grid"><label class="wide virtual-link-field hidden">Online meeting link <input name="virtual_meeting_url" type="url" placeholder="https://example.org/meeting"></label></div>
 <div class="form-grid location-inputs">
 <label class="wide">Location / Venue Name <input name="location_name" list="venue-choices" placeholder="Choose or enter a venue"></label>
@@ -159,20 +159,32 @@
 </section>
 <section id="admin-view" class="hidden">
 <div class="admin-head"><div><div class="eyebrow">Inspector Desk</div><h2 id="welcome">Review Submissions</h2></div><div class="admin-status"><span class="chip" id="staff-role">User</span></div></div>
-<div class="form-grid desk-scope-bar"><label>Working division <select id="desk-division" disabled><option value="">Loading divisions…</option></select></label><p class="help" id="desk-division-caption" aria-live="polite">Select the division for event management.</p></div>
-<div class="tabs">
+<div class="desk-scope-bar"><div class="desk-scope-title"><strong>Working division</strong><p class="help" id="desk-division-caption" aria-live="polite">Loading division permissions…</p></div><div id="desk-division-buttons" class="desk-division-buttons" role="group" aria-label="Working division"></div><select id="desk-division" hidden aria-hidden="true" tabindex="-1" disabled><option value="">Loading divisions…</option></select></div>
+<nav class="tabs desk-tabs" aria-label="Inspector Desk sections">
 <button class="tab active" data-tab="dashboard" type="button">Dashboard</button>
 <button class="tab" data-tab="requests" type="button">Review Submissions</button>
+<details class="desk-nav-menu">
+<summary>Events <span class="desk-nav-chevron" aria-hidden="true"></span></summary>
+<div class="desk-nav-popover" role="group" aria-label="Event management">
+<button class="tab" data-tab="import" type="button">Import Events</button>
 <button class="tab" data-tab="events" type="button">Manage Published Events</button>
+</div>
+</details>
 <button class="tab" data-tab="resources" type="button">Resources</button>
 <button class="tab" data-tab="history" type="button">Status Log</button>
+<details class="desk-nav-menu">
+<summary>Administration <span class="desk-nav-chevron" aria-hidden="true"></span></summary>
+<div class="desk-nav-popover" role="group" aria-label="Administration">
 <button class="tab admin-only hidden" data-tab="corrections" type="button">Corrections</button>
-<button class="tab admin-only hidden" data-tab="lodges" type="button">Lodges</button>
-<button class="tab system-admin-only hidden" data-tab="staff" type="button">Inspectors</button>
+<button class="tab" data-tab="lodges" type="button">Lodges</button>
+<button class="tab" data-tab="staff" type="button">Inspectors</button>
 <button class="tab system-admin-only hidden" data-tab="divisions" type="button">Divisions &amp; Districts</button>
 <button class="tab system-admin-only hidden" data-tab="newsletter" type="button">Newsletter</button>
 <button class="tab admin-only hidden" data-tab="regional-settings" type="button">Division Settings</button><button class="tab system-admin-only hidden" data-tab="settings" type="button">System Settings</button>
 </div>
+</details>
+</nav>
+<section id="desk-read-only-notice" class="panel hidden" aria-live="polite"><h3 id="desk-read-only-heading">Division information</h3><p id="desk-read-only-message"></p><div class="form-actions"><button type="button" class="secondary" id="desk-view-lodges">View Lodges</button><button type="button" class="secondary" id="desk-view-inspectors">View Inspectors</button></div></section>
 <section id="tab-dashboard" class="panel">
 <div class="review-title"><div><h3>Inspector Dashboard</h3>
 <p class="muted">Submissions awaiting publication, calendar delivery problems, and recent changes—all in one place.</p></div>
@@ -209,7 +221,7 @@
 </section>
 <section id="tab-lodges" class="panel hidden">
 
-<div class="review-title"><div><h3>Division IV Lodges</h3>
+<div class="review-title"><div><h3 id="desk-lodge-title">Lodges</h3>
 <p class="muted">Select a lodge to view its details and district. Administrators can edit lodge records and assign lodges to districts.</p></div>
 <button type="button" id="lodge-list-refresh" class="secondary">Refresh Lodges</button></div>
 <div class="lodge-filters">
@@ -218,7 +230,7 @@
 </div>
 <div id="lodge-admin-message" class="help" role="status" aria-live="polite"></div>
 <div class="lodge-admin-table-head"><strong>Lodge</strong><strong>District</strong><strong>Assigned inspector</strong><span></span></div>
-<div id="lodge-admin-list" class="lodge-admin-list" aria-label="Division IV lodge list"></div>
+<div id="lodge-admin-list" class="lodge-admin-list" aria-label="Selected division lodge list"></div>
 <div id="lodge-edit-panel" class="lodge-edit-panel hidden" aria-live="polite">
 <div class="review-title"><h3 id="lodge-edit-heading">Lodge Details</h3><button type="button" id="lodge-close" class="secondary">Close</button></div>
 <div id="lodge-view-summary" class="lodge-view-summary hidden"></div>
@@ -235,11 +247,14 @@
 <label>ZIP Code <input name="zip_code" maxlength="10" inputmode="numeric" pattern="[0-9]{5}(-[0-9]{4})?"></label>
 <label>City <input name="city" maxlength="120" required></label>
 <label>County <input name="county" maxlength="100"></label>
-<label>Meeting day <input name="meeting_day" maxlength="100" placeholder="Example: 1st Thu"></label>
+<label class="wide">Meeting day / recurrence <input name="meeting_day" maxlength="100" list="lodge-recurrence-examples" placeholder="Example: 1st Thu">
+<datalist id="lodge-recurrence-examples"><option value="1st Thu"><option value="Thu on or after first full moon"><option value="Sat on or after first full moon"><option value="Sat on or before Jun 29"><option value="1st Wed [Jan, Jul]; 2nd Wed [Feb, Mar]"></datalist>
+<small>Use a numbered weekday, a weekday on or after the first full moon, or a weekday on or before a fixed month/day. Separate multiple same-time rules with semicolons; add month restrictions in brackets (Jan, Feb, etc.). Use schedule notes for shared month restrictions, e.g. Feb, May, Aug, Nov only. To skip a meeting falling on Independence Day, add “except July 4” to the schedule notes.</small></label>
 <label>Meeting time <input name="meeting_time" maxlength="40" placeholder="Example: 7:30 PM"></label>
 <label class="wide">Schedule notes <input name="meeting_notes" maxlength="300" placeholder="Every month; or list exceptions"></label>
 <label class="wide">Official lodge listing URL <input name="official_url" type="url" maxlength="1000" placeholder="https://member.freemason.org/..."></label>
 <div class="wide form-actions"><span id="lodge-record-version" class="muted"></span><button type="submit" class="primary">Save Lodge Changes</button><button type="button" id="lodge-reload" class="secondary">Discard Changes</button></div>
+<div id="lodge-save-message" class="wide lodge-save-feedback hidden" role="status" aria-live="polite" aria-atomic="true"></div>
 </form>
 <div class="form-actions"><button type="button" id="lodge-history-toggle" class="secondary">View Change History</button></div>
 <div id="lodge-edit-history" class="timeline hidden"></div>
@@ -263,6 +278,21 @@
 <div class="pagination"><button type="button" class="secondary" id="prev-page">← Previous</button><span id="page-label">Page 1</span><button type="button" class="secondary" id="next-page">Next →</button></div>
 </section><section id="request-detail" class="panel hidden" aria-live="polite"></section>
 </div>
+
+<section id="tab-import" class="panel hidden">
+<h3>Import Events</h3>
+<p class="muted bulk-intro">Use the approved NorCal Bulk Event Template (25 events maximum). Enter events on rows 12–36 of New Events. The example rows are ignored. Known lodges supply district and saved address details; enter missing ZIP codes or a complete alternate venue. Choose the division only for division-wide events.</p>
+<p class="help">Review the division, calendar title and location for every row. Correct all invalid rows before submitting. A workbook may contain multiple authorized divisions; each division receives its own import summary.</p>
+<div class="bulk-upload-area">
+<label class="bulk-file-label">Excel spreadsheet (.xlsx)
+<input id="bulk-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-describedby="bulk-status"></label>
+<p class="help" id="bulk-status" role="status" aria-live="polite">Use the New Events sheet. Times are Pacific.</p>
+</div>
+<p id="bulk-summary" class="bulk-summary" aria-live="polite"></p>
+<div id="bulk-preview" class="bulk-preview" aria-label="Event import validation preview"></div>
+<div class="form-actions"><button id="bulk-submit" type="button" class="primary hidden" disabled>Submit to Approval Queue</button></div>
+<section id="bulk-results" class="bulk-results" aria-live="polite"></section>
+</section>
 <section id="tab-events" class="hidden">
 <section class="panel">
 <h3>Manage Published Events</h3>
@@ -306,8 +336,8 @@
 <input id="resources-category-new-name" name="category_name" type="text" minlength="2" maxlength="50" placeholder="Example: Training Materials" required></label>
 <button id="resources-category-add" class="primary" type="submit">Add Category</button>
 </form>
+<p id="resources-category-message" class="edit-action-feedback" role="status" aria-live="polite"></p>
 <p class="help">Use short, descriptive names. Renaming updates existing files. To retire a category, move its files to another category first; you can restore a retired category later. <strong>General</strong> stays available as the default.</p>
-<p id="resources-category-message" class="help" role="status" aria-live="polite"></p>
 <div id="resources-category-list" class="resources-category-list" aria-label="Managed document categories"></div>
 </section>
 
@@ -327,6 +357,7 @@
 <div class="resources-editor-actions"><button id="resources-cancel-meta" type="button" class="secondary">Cancel</button>
 <button id="resources-save-meta" type="button" class="primary hidden">Save Details</button>
 <button id="resources-upload" type="button" class="primary">Upload Document</button></div>
+<p id="resources-editor-message" class="edit-action-feedback hidden" role="status" aria-live="polite"></p>
 </section>
 <input id="resources-replace-file" type="file" class="hidden" tabindex="-1" aria-hidden="true" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.jpg,.jpeg,.png">
 </section>
@@ -381,11 +412,11 @@
 <div class="wide form-actions"><button type="submit" class="primary">Save District</button><button type="button" id="district-clear" class="secondary">Cancel</button></div>
 </form></section>
 </div></div></section>
-<section id="tab-staff" class="panel hidden"><h3>Inspectors</h3>
-<p class="muted">System administrators manage staff sign-in, division and district assignments, and private contact records here. Removing access preserves previous publication decisions and activity history.</p>
-<div id="staff-list"></div>
-<div class="form-actions"><button type="button" id="toggle-removed" class="secondary">Show removed inspectors</button><button id="staff-new" type="button" class="secondary">Add New Inspector</button></div>
-<hr>
+<section id="tab-staff" class="panel hidden"><h3 id="desk-staff-title">Inspectors</h3>
+<p class="muted">Browse inspector assignments in the selected division. System administrators manage sign-in, assignments and private contact records.</p>
+<div class="filters"><label>Find an inspector<input id="staff-search" type="search" autocomplete="off" placeholder="Name or district"></label></div><div id="staff-list"></div>
+<div id="staff-management-actions" class="form-actions hidden"><button type="button" id="toggle-removed" class="secondary">Show removed inspectors</button><button id="staff-new" type="button" class="secondary">Add New Inspector</button></div>
+<div id="staff-editor" class="hidden"><hr>
 <h3 id="staff-form-mode">Add Inspector</h3>
 <p class="muted">These addresses and phone numbers are private. They will not appear in the public lodge directory. Fields marked * are required for new inspectors.</p>
 <form id="staff-form" class="form-grid" data-editing="0">
@@ -409,7 +440,7 @@
 <label>ZIP * <input name="zip" maxlength="10" inputmode="numeric" autocomplete="postal-code" placeholder="12345 or 12345-6789"></label>
 <input type="hidden" name="phone">
 <div class="wide form-actions"><button type="submit" class="primary">Save Inspector</button><button type="button" id="staff-form-clear" class="secondary">Clear Form</button></div>
-</form></section>
+</form></div></section>
 <section id="tab-newsletter" class="panel hidden" aria-labelledby="newsletter-admin-title">
 <div class="newsletter-page-heading">
   <div><h3 id="newsletter-admin-title">Division IV Newsletters</h3>
@@ -478,7 +509,7 @@
 <section id="tab-regional-settings" class="panel hidden">
 <h3>Division Settings</h3>
 <p class="muted">Configure each division independently. These are draft preferences: live publishing, email delivery and public signup remain disabled during development.</p>
-<div class="form-grid"><label>Division <select id="regional-settings-division"></select></label><div class="form-actions"><button id="regional-settings-reload" class="secondary" type="button">Reload</button></div></div>
+<div class="form-grid"><label hidden>Division <select id="regional-settings-division" tabindex="-1"></select></label><div class="form-actions"><button id="regional-settings-reload" class="secondary" type="button">Reload</button></div></div>
 <form id="regional-settings-form" class="hidden">
 <h4 id="regional-settings-heading"></h4><p class="help" id="regional-settings-status"></p>
 <div class="form-title">Calendar configuration</div>
@@ -516,15 +547,15 @@
 <label class="wide">Calendar time zone (IANA name) <input name="calendar_timezone" required maxlength="80"></label>
 <p class="wide help">Changing the Calendar ID also changes the destination for future calendar publishing. Existing Google event links may no longer match. An additional confirmation is required.</p>
 <div class="wide" id="website-menu-editor"><h3>Top Dropdown Menu <span class="chip">Administrators only</span></h3>
-<p class="muted">Manage the menu links shown across the public Division IV pages. These links open public pages or the existing Inspector Desk sign-in; editing a link does not grant anyone additional access.</p>
+<p class="muted">Manage the menu links shown across the public Division IV pages. This editor manages public dropdown links. Inspector Login remains a separate link at the top of the website. Editing links does not change inspector access.</p>
 <details class="website-menu-help" id="website-menu-help">
 <summary>How do I edit menu links? <span class="website-help-hint">Show instructions and examples</span></summary>
 <div class="website-menu-help-body">
-<p><strong>Dropdown:</strong> Choose which top menu contains this link: Division, Lodges, Calendar, or Inspectors. Home is a separate permanent link.</p>
+<p><strong>Dropdown:</strong> Choose Division, Lodges, or Calendar. Home and Inspector Login remain separate permanent links.</p>
 <p><strong>Menu text:</strong> Enter what visitors should read, such as <strong>View Calendar</strong> or <strong>Lodge Directory</strong>.</p>
-<p><strong>Destination:</strong> Pick a common website page or a saved website link. Choose <strong>Custom link</strong> only when you need another page or a secure <code>https://</code> URL. Saved links automatically follow changes you make in the website settings above.</p>
+<p><strong>Destination:</strong> Pick a common website page or a saved website link. Choose <strong>Custom website path or HTTPS URL</strong> to link to another page, such as <code>/events/</code>, or an external <code>https://</code> address. Saved links automatically follow changes you make in the website settings above.</p>
 <p><strong>Order:</strong> Use the arrows to move a link higher or lower. Remove only deletes a link from the dropdown after you save; it does not delete the destination page. Use <strong>Preview</strong> to test where it opens.</p>
-<p><strong>Save:</strong> Click <strong>Save Website Settings</strong> below, then reload a website page to see the updated menu. <strong>Restore saved links</strong> undoes unsaved menu edits.</p>
+<p><strong>Save:</strong> Click <strong>Save Website Settings</strong> below, then reload a website page to see the updated menu. <strong>Undo unsaved menu changes</strong> restores your last saved links.</p>
 <div class="website-menu-examples">
 <div><strong>Website page</strong><code>/calendar/</code><span>Opens the public calendar</span></div>
 <div><strong>Saved link</strong><code>@event_requests</code><span>Uses the calendar submission address configured above</span></div>
@@ -557,6 +588,28 @@
 </div></details>
 <hr><p class="muted">Calendar submissions are verified for accuracy and coordination before publication. Lodges retain full authority to schedule their own activities.</p>
 </section>
+</section>
+
+<section class="panel desk-install-guide" id="install-desk" aria-labelledby="desk-install-title">
+  <div class="desk-install-heading">
+    <p class="desk-install-kicker">DIVISION IV · QUICK ACCESS</p>
+    <h2 id="desk-install-title">Inspector Desk on your Home Screen</h2>
+    <p>Add a shortcut to this page for quick access to the Inspector Desk, without going through the public homepage.</p>
+  </div>
+  <details class="desk-install-steps">
+    <summary>How to add it on iPhone, iPad, or Android</summary>
+    <div class="desk-install-platforms">
+      <div>
+        <h3>iPhone &amp; iPad</h3>
+        <p>Open <strong>dev.norcalmasons.org/inspectors/</strong> in <strong>Safari</strong>, tap <strong>Share</strong>, select <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</p>
+      </div>
+      <div>
+        <h3>Android</h3>
+        <p>Open <strong>dev.norcalmasons.org/inspectors/</strong> in <strong>Chrome</strong>, tap the <strong>three-dot menu</strong>, then <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
+      </div>
+    </div>
+  </details>
+  <p class="desk-install-security">The Home Screen name is <strong>Division IV</strong>. Your existing sign-in and authenticator verification are still required.</p>
 </section>
 </main>
 <footer><div class="container">Northern California Masons • Part of the <a href="https://freemason.org/" target="_blank" rel="noopener noreferrer">Grand Lodge of California</a> · Times are Pacific · <a href="/calendar/">View public calendar</a></div></footer>
