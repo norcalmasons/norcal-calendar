@@ -116,14 +116,14 @@ async function useGeo(){
 function clearGeo(){geoSeq++;originPoint=null;radius='';by('weekly-location').value='';by('weekly-radius').value='';by('weekly-include-unknown').checked=false;geoControls(false);geoStatus('No distance filter. Approximate straight-line distance.');try{localStorage.removeItem(geoPref)}catch{}render(true);}
 function withDistance(e){const p=originPoint?geo.venue(e):null;return {...e,miles:p?geo.distance(originPoint,p):null};}
 function inDivision(e){return !selected||String(e.division_id)===selected;}
-if(fixedDivision)selected=fixedDivision;else try{selected=localStorage.getItem(preference)||''}catch{}
+if(fixedDivision)selected=fixedDivision;else selected=window.norcalPublicScope?.get()||'';
 function label(id){return divisions.find(d=>Number(d.id)===Number(id))?.name||divisionNames[String(id)]||('Division '+id)}
 function syncDivisions(data){if(!Array.isArray(data))return;divisions=data.slice().sort((a,b)=>a.display_order-b.display_order);if(fixedDivision){selected=fixedDivision;const available=divisions.some(d=>String(d.id)===fixedDivision);const status=by('division-availability');if(status){status.hidden=available;status.textContent=available?'':label(fixedDivision)+' is not yet activated for public events and stated meetings.';}}else if(selected&&!divisions.some(d=>String(d.id)===selected))selected='';renderTabs();}
 function renderTabs(){
  const root=by('weekly-divisions');root.replaceChildren();if(fixedDivision){root.hidden=true;return;}
  for(const d of [{id:'',name:'All Divisions'},...divisions]){
   const b=node('button','',d.name);b.type='button';b.setAttribute('aria-pressed',String(String(d.id)===selected));
-  b.onclick=()=>{selected=String(d.id);try{localStorage.setItem(preference,selected)}catch{}renderTabs();render(true)};
+  b.onclick=()=>{selected=String(d.id);window.norcalPublicScope?.set(selected);renderTabs();render(true)};
   root.append(b);
  }
 }
@@ -142,7 +142,7 @@ function card(e,meeting){
  if(map)meta.append(map);else meta.append(document.createTextNode(addr));
  if(e.event_mode==='hybrid')meta.append(document.createTextNode(' • Online option'));
  if(originPoint){meta.append(document.createTextNode(' • '));meta.append(e.miles==null?document.createTextNode('Distance unavailable'):node('strong','weekly-mileage','~'+Math.round(e.miles)+' mi'));}
- article.append(meta);
+ article.append(meta);if(!meeting&&e.invited_audience)article.append(node('p','weekly-meta','Attendees: '+e.invited_audience));
  const time=meeting?(e.meeting_time||'Time TBD'):(fmtTime(e.starts_at)+' – '+fmtTime(e.ends_at));
  article.append(node('p','weekly-time',time));
  const actions=node('div','weekly-actions');
@@ -154,7 +154,7 @@ function card(e,meeting){
  for(const [k,v] of [['Cost',e.cost_details],['Attire',e.attire],['Attendees',e.invited_audience],['Schedule',e.meeting_notes]])if(v)inner.append(node('p','',k+': '+v));
  if(e.public_description)inner.append(node('p','weekly-description',e.public_description));
  for(const [url,name] of [[e.registration_url,'Registration'],[e.payment_url,'Payment'],[e.flyer_url,'Flyer / invitation'],[e.official_url,'Official lodge listing']]){const a=link(url,name+' ↗');if(a)inner.append(a)}
- if(!meeting){const a=node('a','weekly-link','Full event listing ↗');a.href='/calendar/?event='+encodeURIComponent(e.id)+'#events-list';inner.append(a)}
+ if(!meeting){const a=node('a','weekly-link','Full event listing ↗');a.href='/calendar/?event='+encodeURIComponent(e.id)+'&division='+encodeURIComponent(e.division_id)+'#events-list';inner.append(a);const share=node('button','weekly-link','Share Event');share.type='button';share.onclick=async()=>{const status=await window.norcalPublicScope?.shareEvent(e);if(status)share.textContent=status;};inner.append(share)}
  details.append(inner);actions.append(details);
  const add=e.starts_at&&e.ends_at&&window.divisionHomeCalendarActions?.create(e);
  if(add)actions.append(add);else actions.append(node('span','weekly-note','Add to Calendar — time TBD'));

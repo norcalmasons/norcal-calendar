@@ -1,4 +1,4 @@
-/* Division IV calendar: monthly grid + published event timeline.
+/* Northern California calendar: monthly grid + published event timeline.
    Public-only event fields come from the existing read-only Supabase function. */
 (()=>{
   const root=document.getElementById('month-days');
@@ -8,7 +8,7 @@
   const $=id=>document.getElementById(id);
   const monthPicker=$('month-picker'),title=$('month-browser-heading');
   const list=$('month-event-list'),message=$('month-events-message'),summary=$('month-list-summary');
-  const category=$('month-category-filter'),lodge=$('month-lodge-filter'),district=$('month-district-filter');
+  const category=$('month-category-filter'),lodge=$('month-lodge-filter'),district=$('month-district-filter'),division=$('month-division-filter');const scope=window.norcalPublicScope;scope.populate(division);
   const reset=$('month-reset-filters'),clearDay=$('month-clear-day'),dialog=$('public-event-dialog'),detail=$('public-event-detail');
   const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
   const validMonth=/^20[2-3][0-9]-(0[1-9]|1[0-2])$/;
@@ -31,7 +31,8 @@
   const current= getParts(new Date().toISOString()).month;
   let month=validMonth.test(params.get('month')||'')?params.get('month'):current;
   let events=[],selectedDay=null,loadingRequest=0,downloadUrl=null;
-  const monthEvents=()=>events.filter(e=>(!category.value||e.event_type===category.value)&&
+  const scopedEvents=()=>events.filter(e=>!division.value||String(e.division_id)===division.value);
+  const monthEvents=()=>scopedEvents().filter(e=>(!category.value||e.event_type===category.value)&&
     (!lodge.value||e.hosted_by===lodge.value)&&(!district.value||e.district===district.value));
   function options(select,values,placeholder){
     const previous=select.value;
@@ -39,6 +40,8 @@
     for(const name of [...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b)))select.add(new Option(name,name));
     if([...select.options].some(x=>x.value===previous))select.value=previous;
   }
+  function divisionOptions(){const rows=scopedEvents();options(category,rows.map(e=>e.event_type),'All categories');options(lodge,rows.map(e=>e.hosted_by),'All lodges');options(district,rows.map(e=>e.district),'All districts');}
+  division.addEventListener('change',()=>{scope.set(division.value);category.value=lodge.value=district.value='';divisionOptions();renderAll();});
   function setUrl(replace=true){
     const u=new URL(location.href);
     u.searchParams.set('month',month);
@@ -87,11 +90,11 @@
     day.append(make('span','month-event-mon',format(e.starts_at,{month:'short'}).toUpperCase()),
       make('strong','month-event-num',format(e.starts_at,{day:'2-digit'})));
     const body=make('span','month-event-content');
-    const name=make('span','month-event-name',e.title||'Division IV Event');
+    const name=make('span','month-event-name',e.title||'Northern California Event');
     const details=make('span','month-event-meta');
     details.append(make('span','month-event-time','◷ '+time(e.starts_at)),make('span','month-event-location','⌖ '+venue(e)));
     body.append(name,details);
-    if(e.hosted_by)body.append(make('span','month-event-host','Hosted by '+e.hosted_by));
+    if(e.hosted_by)body.append(make('span','month-event-host','Hosted by '+e.hosted_by));if(e.invited_audience)body.append(make('span','month-event-host','Attendees: '+e.invited_audience));
     const badge=make('span','month-event-badge','Published');
     row.append(day,body,badge);
     row.addEventListener('click',()=>openEvent(e.id,true));
@@ -132,7 +135,7 @@
     }
     if(downloadUrl){URL.revokeObjectURL(downloadUrl);downloadUrl=null;}
     detail.replaceChildren(make('p','public-event-type',e.event_type||'Division event'),
-      make('h2','',e.title||'Division IV Event'));
+      make('h2','',e.title||'Northern California Event'));
     addDetail('Date and time',dateTime(e.starts_at)+' Pacific');
     addDetail('Ends',dateTime(e.ends_at)+' Pacific');
     addDetail('Hosted by',e.hosted_by);
@@ -140,7 +143,9 @@
     addDetail('Location',venue(e));
     if(e.event_mode==='hybrid')addDetail('Attendance','In person and online');
     if(e.event_mode!=='online'&&!e.location_tbd)addDetail('Address',e.location_address);
-    addDetail('Audience',e.invited_audience);addDetail('Attire',e.attire);
+    addDetail('Division',scope.names[String(e.division_id)]);addDetail('Attendees',e.invited_audience||'Check with the hosting lodge');addDetail('Attire',e.attire);addDetail('Cost',e.cost_details);
+    for(const [label,value] of [['Registration',e.registration_url],['Payment',e.payment_url],['Flyer / invitation',e.flyer_url]]){try{const u=new URL(value);if(!['https:','http:'].includes(u.protocol)||u.username||u.password)continue;const a=make('a','btn outline',label+' ↗');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';detail.append(a);}catch{}}
+    if(e.event_mode!=='online'&&!e.location_tbd&&e.location_address){const a=make('a','btn outline','Directions ↗');a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(e.location_address);a.target='_blank';a.rel='noopener noreferrer';detail.append(a);}
     if(e.public_description){
       const p=make('p','public-event-description',e.public_description);
       p.style.whiteSpace='pre-wrap';detail.append(p);
@@ -154,10 +159,10 @@
     const download=make('a','btn outline','Apple / Outlook (.ics)');
     downloadUrl=URL.createObjectURL(new Blob([exports.icsContent(e)],{type:'text/calendar;charset=utf-8'}));
     download.href=downloadUrl;
-    download.download='division-iv-event-'+e.id+'.ics';
-    actions.append(google,download);
+    download.download='norcal-event-'+e.id+'.ics';
+    const share=make('button','btn outline','Share Event');share.type='button';share.onclick=async()=>{const status=await scope.shareEvent(e);if(status){share.textContent=status;setTimeout(()=>{share.textContent='Share Event'},2000)}};actions.append(google,download,share);
     detail.append(calendarHeading,actions,make('p','public-event-calendar-note',
-      'A saved copy will not update automatically if event details change. Check the Division IV listing for updates.'));
+      'A saved copy will not update automatically if event details change. Check the Northern California listing for updates.'));
     if(navigate){
       const u=new URL(location.href);
       u.searchParams.set('month',month);u.searchParams.set('event',id);
@@ -201,7 +206,7 @@
     const ticket=++loadingRequest;
     events=[];
     renderAll();
-    message.textContent='Loading published Division IV events…';
+    message.textContent='Loading published Northern California events…';
     try{
       const response=await fetch(api+'?month='+encodeURIComponent(month),{headers:{Accept:'application/json'},cache:'no-store'});
       if(!response.ok)throw Error('The public events service is temporarily unavailable');
@@ -210,9 +215,7 @@
       events=(Array.isArray(body.events)?body.events:[])
         .filter(e=>uuid.test(String(e.id||''))&&getParts(e.starts_at).month===month)
         .sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
-      options(category,events.map(e=>e.event_type),'All categories');
-      options(lodge,events.map(e=>e.hosted_by),'All lodges');
-      options(district,events.map(e=>e.district),'All districts');
+      divisionOptions();
       message.textContent='';
       renderAll();
     }catch(e){

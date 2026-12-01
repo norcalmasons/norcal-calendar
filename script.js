@@ -63,7 +63,7 @@
   closeAll();
  }
  function link(name,href,external){
-  const a=document.createElement('a');a.textContent=name;a.href=href;
+  const a=document.createElement('a');a.textContent=name;a.href=window.norcalPublicScope?.href(href)||href;
   if(external){a.target='_blank';a.rel='noopener noreferrer';}
   return a;
  }
