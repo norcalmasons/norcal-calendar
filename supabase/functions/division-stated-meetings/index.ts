@@ -38,7 +38,8 @@ Deno.serve(async request=>{
    if(offset>=9750)throw Error('Directory limit exceeded');
   }
   const today=pacificCivilDate(new Date());
-  const from=addCivilDays(today,-7),through=addCivilDays(today,380);
+  // The public weekly browser supports 52 weeks in either direction.
+  const from=addCivilDays(today,-380),through=addCivilDays(today,380);
   const matches=createMeetingMatcher(firstPacificFullMoon);
   const lodges=(data||[]).map(lodge=>({
    occurrence_dates:occurrenceDates(lodge,from,through,matches),

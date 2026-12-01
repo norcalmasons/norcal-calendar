@@ -10,11 +10,15 @@
   website_calendar_fallback_url:'https://dev.norcalmasons.org/calendar/',
   website_site_url:'https://dev.norcalmasons.org',
   website_navigation:[
-   {group:'division',label:'About Division IV',href:'index.html#about'},
+   {group:'division',label:'Division I',href:'/division/1/'},
+   {group:'division',label:'Division II',href:'/division/2/'},
+   {group:'division',label:'Division III',href:'/division/3/'},
+   {group:'division',label:'Division IV',href:'/division/4/'},
+   {group:'division',label:'Division X',href:'/division/10/'},
    {group:'division',label:'Install App',href:'/#install-app'},
    {group:'lodges',label:'Lodge Directory',href:'lodges.html'},
    {group:'lodges',label:'Grand Lodge Finder ↗',href:'@grand_lodge'},
-   {group:'calendar',label:'View Division IV Calendar',href:'calendar.html'},
+   {group:'calendar',label:'View Regional Calendar',href:'calendar.html'},
    {group:'calendar',label:'Events Newsletter',href:'/#newsletter-signup'},
    {group:'calendar',label:'Submit / Update Event ↗',href:'@event_requests'}
   ]
@@ -69,7 +73,10 @@
   const onCalendar=location.pathname.startsWith('/calendar/');
   const onHome=location.pathname==='/'||location.pathname==='/index.html';
   const appMode=!!document.querySelector('header[data-division-header="app"]');
-  const items=Array.isArray(s.website_navigation)&&s.website_navigation.length?s.website_navigation:base.website_navigation;
+  const saved=Array.isArray(s.website_navigation)&&s.website_navigation.length?s.website_navigation:base.website_navigation;
+  // Always keep division route links present, even when old saved settings predate the regional site.
+  const canonicalDivisions=base.website_navigation.filter(x=>x.group==='division');
+  const items=[...canonicalDivisions,...saved.filter(x=>x?.group!=='division').map(x=>x?.group==='calendar'&&/View Division IV Calendar/i.test(x.label)?{...x,label:'View Regional Calendar'}:x)];
   nav.replaceChildren();
   const home=link('Home','/#home',false);
   home.className='nav-home';
@@ -98,6 +105,7 @@
     const dest=resolve(item.href,s,id);
     if(!dest||typeof item.label!=='string'||!item.label.trim())continue;
     const a=link(item.label,dest,dest.startsWith('https://'));
+    if(id==='division'&&location.pathname===dest)a.setAttribute('aria-current','page');
     if((id==='lodges'&&dest==='/lodges/'&&onLodges)||
        (id==='calendar'&&dest==='/calendar/'&&onCalendar)||
        (id==='calendar'&&dest==='/events/'&&location.pathname.startsWith('/events/')))a.setAttribute('aria-current','page');

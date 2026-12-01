@@ -31,7 +31,11 @@
  ' <div class="nav-group">',
  '  <button class="nav-trigger" type="button" aria-expanded="false" aria-controls="nav-division">Division <span class="nav-chevron" aria-hidden="true">⌄</span></button>',
  '  <div class="nav-submenu" id="nav-division">',
- '   <a href="/#about">About Division IV</a>',
+ '   <a href="/division/1/"'+current(route==='/division/1/')+'>Division I</a>',
+ '   <a href="/division/2/"'+current(route==='/division/2/')+'>Division II</a>',
+ '   <a href="/division/3/"'+current(route==='/division/3/')+'>Division III</a>',
+ '   <a href="/division/4/"'+current(route==='/division/4/')+'>Division IV</a>',
+ '   <a href="/division/10/"'+current(route==='/division/10/')+'>Division X</a>',
  '   <a href="/#install-app">Install App</a>',
  '  </div>',
  ' </div>',
@@ -45,7 +49,7 @@
  ' <div class="nav-group">',
  '  <button class="nav-trigger" type="button" aria-expanded="false" aria-controls="nav-calendar">Calendar <span class="nav-chevron" aria-hidden="true">⌄</span></button>',
  '  <div class="nav-submenu" id="nav-calendar">',
- '   <a href="/calendar/"'+current(calendar)+'>View Division IV Calendar</a>',
+ '   <a href="/calendar/"'+current(calendar)+'>View Regional Calendar</a>',
  '   <a href="/#newsletter-signup">Events Newsletter</a>',
  '   <a href="/events/"'+current(events)+'>Submit / Update Event</a>',
  '  </div>',
@@ -68,7 +72,7 @@
  target.replaceChildren(inner);
  // Visible warning on every development page, including Inspector Desk.
  const banner=document.createElement('div');
- banner.setAttribute('role','status');banner.textContent='NORCAL DEVELOPMENT — Division IV test data. No live publication or notifications.';
+ banner.setAttribute('role','status');banner.textContent='NORCAL DEVELOPMENT — regional test data. No live publication or notifications.';
  banner.style.cssText='background:#f4df9e;color:#172636;text-align:center;padding:7px 12px;font:600 12px/1.35 system-ui,sans-serif;';
  target.before(banner);
  target.dataset.headerReady='true';

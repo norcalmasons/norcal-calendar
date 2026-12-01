@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 const root=process.cwd(),project='ltowvwvryodzrxtpattd',api='https://'+project+'.supabase.co/functions/v1/';
 const legacy=['lxvceqshpjnjjlllbpaq','divisionivmasons.org','scottxian.github.io','dd8692800e837b4dd367c15738ed95f5fd198e95a30e9d7f1afb98ac3aa3fea5','wix-site-host.com'];
-const roots=['app','shared','calendar','events','inspectors','lodges','supabase/functions'];
+const roots=['app','shared','calendar','events','inspectors','lodges','division','supabase/functions'];
 const walk=dir=>readdirSync(join(root,dir),{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(dir,e.name)):[join(dir,e.name)]);
 const paths=[...readdirSync(root,{withFileTypes:true}).filter(e=>e.isFile()).map(e=>e.name),...roots.flatMap(walk)].filter(p=>/\.(?:html|js|mjs|ts|css|webmanifest|xml)$/.test(p)||p==='robots.txt');
 for(const p of paths){const content=readFileSync(join(root,p),'utf8');for(const forbidden of legacy)assert.ok(!content.includes(forbidden),p+' contains legacy production reference '+forbidden);}

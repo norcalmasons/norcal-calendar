@@ -33,6 +33,8 @@ if(!by('weekly-divisions'))return;
   return included.includes(month);
  };
  const matchesSchedule=(lodge,date)=>{
+  if(Array.isArray(lodge.occurrence_dates))return lodge.occurrence_dates.includes(isoOf(date));
+  if(date.getUTCMonth()===6&&date.getUTCDate()===4&&/\bexcept (?:July 4(?:th)?|4th of July)\b/i.test(String(lodge.notes||'')))return false;
   const m=String(lodge.day||'').match(/^(\d)(?:st|nd|rd|th)\s+(Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/i);
   if(!m)return false;
   return Number(m[1])===Math.floor((date.getUTCDate()-1)/7)+1
@@ -86,6 +88,8 @@ const node=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.classNam
 const fmtTime=value=>new Intl.DateTimeFormat('en-US',{timeZone:zone,hour:'numeric',minute:'2-digit'}).format(new Date(value));
 let offset=0,divisions=[],lodges=[],events=[],selected='',errorEvents='',errorLodges='',readyEvents=false,readyLodges=false,seq=0,controller=null;
 const preference='norcal-public-division-v1';
+const fixedDivision=document.querySelector('main[data-public-division]')?.dataset.publicDivision||'';
+const divisionNames={'1':'Division I','2':'Division II','3':'Division III','4':'Division IV','10':'Division X'};
 const geo=window.norcalGeo,geoPref='norcal-public-location-v1';
 let originPoint=null,radius='',geoSeq=0,geoBusy=false;
 function geoStatus(msg){by('weekly-radius-status').textContent=msg;}
@@ -112,11 +116,11 @@ async function useGeo(){
 function clearGeo(){geoSeq++;originPoint=null;radius='';by('weekly-location').value='';by('weekly-radius').value='';by('weekly-include-unknown').checked=false;geoControls(false);geoStatus('No distance filter. Approximate straight-line distance.');try{localStorage.removeItem(geoPref)}catch{}render(true);}
 function withDistance(e){const p=originPoint?geo.venue(e):null;return {...e,miles:p?geo.distance(originPoint,p):null};}
 function inDivision(e){return !selected||String(e.division_id)===selected;}
-try{selected=localStorage.getItem(preference)||''}catch{}
-function label(id){return divisions.find(d=>Number(d.id)===Number(id))?.name||('Division '+id)}
-function syncDivisions(data){if(!Array.isArray(data))return;divisions=data.slice().sort((a,b)=>a.display_order-b.display_order);if(selected&&!divisions.some(d=>String(d.id)===selected))selected='';renderTabs();}
+if(fixedDivision)selected=fixedDivision;else try{selected=localStorage.getItem(preference)||''}catch{}
+function label(id){return divisions.find(d=>Number(d.id)===Number(id))?.name||divisionNames[String(id)]||('Division '+id)}
+function syncDivisions(data){if(!Array.isArray(data))return;divisions=data.slice().sort((a,b)=>a.display_order-b.display_order);if(fixedDivision){selected=fixedDivision;const available=divisions.some(d=>String(d.id)===fixedDivision);const status=by('division-availability');if(status){status.hidden=available;status.textContent=available?'':label(fixedDivision)+' is not yet activated for public events and stated meetings.';}}else if(selected&&!divisions.some(d=>String(d.id)===selected))selected='';renderTabs();}
 function renderTabs(){
- const root=by('weekly-divisions');root.replaceChildren();
+ const root=by('weekly-divisions');root.replaceChildren();if(fixedDivision){root.hidden=true;return;}
  for(const d of [{id:'',name:'All Divisions'},...divisions]){
   const b=node('button','',d.name);b.type='button';b.setAttribute('aria-pressed',String(String(d.id)===selected));
   b.onclick=()=>{selected=String(d.id);try{localStorage.setItem(preference,selected)}catch{}renderTabs();render(true)};
@@ -144,6 +148,7 @@ function card(e,meeting){
  const actions=node('div','weekly-actions');
  const details=node('details','weekly-details');details.append(node('summary','','Details'));
  const inner=node('div','weekly-detail-content');
+ if(meeting&&e.day?.endsWith('-01-01')&&/January 1/i.test(e.meeting_notes||''))inner.append(node('p','','Confirm holiday meeting with lodge.'));
  if(e.hosted_by)inner.append(node('p','','Hosted by: '+e.hosted_by));
  if(e.location_name&&e.location_name!==addr)inner.append(node('p','','Venue: '+e.location_name));
  for(const [k,v] of [['Cost',e.cost_details],['Attire',e.attire],['Attendees',e.invited_audience],['Schedule',e.meeting_notes]])if(v)inner.append(node('p','',k+': '+v));
@@ -173,8 +178,8 @@ function render(scrollToday=false){
  by('weekly-label').textContent=weekLabel(start,addDays(start,6));
  by('weekly-print-date').textContent=by('weekly-label').textContent+' · Pacific Time';
  by('weekly-prev').disabled=offset<=-52;by('weekly-next').disabled=offset>=52;
- const allEvents=events.map(e=>withDistance({...e,day:pacificDate(new Date(e.starts_at))}));const eventItems=allEvents.filter(visible);
- const allMeetings=meetingsForWeek(start,lodges).map(({iso,lodge})=>withDistance({...meetingCalendarEvent(iso,lodge),id:'stated-'+lodge.id+'-'+iso,day:iso,division_id:lodge.division_id,district:lodge.district,title:lodge.name+(lodge.number?' No. '+lodge.number:'')+': Stated Meeting',hosted_by:lodge.name,location_address:lodge.address,location_city:lodge.city,location_name:lodge.venue,location_tbd:!lodge.address,meeting_time:lodge.time,meeting_notes:lodge.notes,official_url:lodge.official_url}));const meetingItems=allMeetings.filter(visible);
+ const allEvents=events.filter(inDivision).map(e=>withDistance({...e,day:pacificDate(new Date(e.starts_at))}));const eventItems=allEvents.filter(visible);
+ const allMeetings=meetingsForWeek(start,lodges.filter(inDivision)).map(({iso,lodge})=>withDistance({...meetingCalendarEvent(iso,lodge),id:'stated-'+lodge.id+'-'+iso,day:iso,division_id:lodge.division_id,district:lodge.district,title:lodge.name+(lodge.number?' No. '+lodge.number:'')+': Stated Meeting',hosted_by:lodge.name,location_address:lodge.address,location_city:lodge.city,location_name:lodge.venue,location_tbd:!lodge.address,meeting_time:lodge.time,meeting_notes:lodge.notes,official_url:lodge.official_url}));const meetingItems=allMeetings.filter(visible);
  const unknown=[...allEvents,...allMeetings].filter(e=>inDivision(e)&&e.miles==null).length;
  by('weekly-scope-summary').textContent=(selected?label(selected):'All Divisions')+(originPoint?' • '+originPoint.label+' • '+(radius?radius+'-mile radius':'Unlimited distance'):'')+(originPoint&&radius&&unknown&&!by('weekly-include-unknown').checked?' • '+unknown+' online or distance-unavailable listings hidden':'');
  list(by('upcoming-events'),by('weekly-event-count'),eventItems,false,errorEvents,readyEvents,scrollToday);
@@ -190,8 +195,8 @@ async function loadWeek(){
 }
 async function loadLodges(){
  const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);
- try{const result=await get('division-stated-meetings',c.signal);if(!Array.isArray(result.lodges))throw Error('Invalid lodge schedules');lodges=result.lodges;syncDivisions(result.divisions);by('weekly-lodge-count').textContent=String(lodges.length);}
- catch{errorLodges='Meeting schedules are temporarily unavailable. Please check the Lodge Directory.';}
+ try{const result=await get('division-stated-meetings',c.signal);if(!Array.isArray(result.lodges))throw Error('Invalid lodge schedules');lodges=result.lodges;syncDivisions(result.divisions);const count=by('weekly-lodge-count');if(count)count.textContent=String(fixedDivision?lodges.filter(l=>String(l.division_id)===fixedDivision).length:lodges.length);}
+ catch{errorLodges='Meeting schedules are temporarily unavailable. Please check the Lodge Directory.';const status=by('division-availability');if(status&&!readyEvents){status.textContent='Unable to check division availability. Please refresh.';}}
  finally{clearTimeout(timer);readyLodges=true;render(true)}
 }
 by('weekly-prev').onclick=()=>{if(offset>-52){offset--;loadWeek()}};
