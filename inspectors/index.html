@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NorCal Inspector Desk | Grand Lodge of California</title><meta name="description" content="Submit, change, or cancel Division IV Masonic calendar events.">
-<meta name="apple-mobile-web-app-title" content="NorCal Masons"><link rel="manifest" href="/inspectors/manifest.webmanifest?v=20261125a"><meta name="theme-color" content="#142d46"><link rel="icon" type="image/x-icon" href="/assets/favicon.ico?v=20261125a"><link rel="icon" type="image/png" sizes="256x256" href="/assets/favicon.png?v=20261125a"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261125a"><link rel="stylesheet" href="/app/styles.css?v=35"><link rel="stylesheet" href="/shared/header.css?v=2"><script defer src="/shared/header.js?v=6"></script><script defer src="/script.js?v=6"></script><script defer src="/app/bootstrap.js"></script><script defer src="/app/app.js?v=20261130-form-hints"></script>
+<meta name="apple-mobile-web-app-title" content="NorCal Masons"><link rel="manifest" href="/inspectors/manifest.webmanifest?v=20261125a"><meta name="theme-color" content="#142d46"><link rel="icon" type="image/x-icon" href="/assets/favicon.ico?v=20261125a"><link rel="icon" type="image/png" sizes="256x256" href="/assets/favicon.png?v=20261125a"><link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png?v=20261125a"><link rel="stylesheet" href="/app/styles.css?v=36"><link rel="stylesheet" href="/shared/header.css?v=2"><script defer src="/shared/header.js?v=6"></script><script defer src="/shared/public-scope.js?v=1"></script><script defer src="/script.js?v=6"></script><script defer src="/app/bootstrap.js"></script><script defer src="/app/app.js?v=20261130-ux"></script>
 <script defer src="/app/lodges-admin.js?v=20261130-division-filter"></script><script defer src="/app/corrections-admin.js?v=3"></script><script defer src="/app/site-settings-admin.js?v=20261126-desk-scope2"></script><script defer src="/app/regional-settings.js?v=3"></script><script defer src="/app/resources.js?v=20261126-desk-scope2"></script><script defer src="/app/newsletter-admin.js?v=5"></script>
 <script defer src="/app/mfa.js?v=9"></script><script defer src="/app/bulk-import.js?v=20261126-full2"></script>
 <meta name="robots" content="noindex, nofollow, noarchive">
@@ -11,7 +11,7 @@
 <a href="#content" class="skip">Skip to content</a>
 <header data-division-header="app"></header>
 <noscript><div class="container banner">JavaScript must be enabled to sign in or submit an event.</div></noscript><main class="container" id="content">
-<div class="hero"><div class="eyebrow">Division IV · Masonic Events</div><h1>Calendar submissions, made simple.</h1><p>Submit a new event, update an existing listing, or report a cancellation. Division IV inspectors verify submissions for accuracy and coordinate their publication on the public calendar. Each lodge retains full authority over its own activities and scheduling.</p><p><a href="/calendar/" class="secondary" style="display:inline-block;text-decoration:none;font-size:15px">View the Public Calendar →</a></p></div>
+<div class="hero"><div class="eyebrow">Northern California · Masonic Events</div><h1>Calendar submissions, made simple.</h1><p>Submit a new event, update an existing listing, or report a cancellation. Inspectors verify submissions for accuracy and coordinate their publication on the public calendar. Each lodge retains full authority over its own activities and scheduling.</p><p><a href="/calendar/" class="secondary" style="display:inline-block;text-decoration:none;font-size:15px">View the Public Calendar →</a></p></div>
 <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
 <datalist id="host-choices"></datalist>
 <datalist id="poc-position-choices"></datalist>
@@ -21,11 +21,11 @@
 <datalist id="attire-choices"><option value="Business attire"></option><option value="Coat and tie"></option><option value="Tuxedo"></option><option value="Masonic regalia"></option><option value="Casual"></option></datalist>
 <datalist id="audience-choices"><option value="All Masons"></option><option value="Master Masons"></option><option value="Members and guests"></option><option value="Family and friends"></option><option value="Open to the public"></option></datalist>
 <section id="public-view">
-<div id="banner" class="banner hidden" role="status">Public event submissions are currently unavailable. Please contact a Division IV inspector.</div>
+<div id="banner" class="banner hidden" role="status">Public event submissions are currently unavailable. Please contact your division inspector.</div>
 <div class="choices" role="group" aria-label="What would you like to do?">
-<button type="button" class="choice" data-mode="new"><span class="symbol">＋</span><strong>Submit an Event</strong><small>Add an event to the Division IV calendar</small></button>
+<button type="button" class="choice" data-mode="new"><span class="symbol">＋</span><strong>Submit an Event</strong><small>Add an event to the regional calendar</small></button>
 <button type="button" class="choice" data-mode="change"><span class="symbol">✎</span><strong>Update an Event</strong><small>Change only the details you need</small></button>
-<button type="button" class="choice" data-mode="cancel"><span class="symbol">×</span><strong>Cancel an Event</strong><small>Submit a cancellation for an existing calendar listing</small></button>
+<button type="button" class="choice" data-mode="status"><span class="symbol">✓</span><strong>Check Submission Status</strong><small>Check whether your calendar listing has been verified</small></button><button type="button" class="choice" data-mode="cancel"><span class="symbol">×</span><strong>Cancel an Event</strong><small>Submit a cancellation for an existing calendar listing</small></button>
 </div>
 
 <section id="new-panel" class="panel hidden">
@@ -45,7 +45,7 @@
 <label><span class="field-caption">End date and time <span class="req" aria-label="required">*</span></span><input name="end_local" type="datetime-local" required></label>
 <label class="wide"><span class="field-caption">Public event description <span class="req" aria-label="required">*</span></span><textarea name="public_description" rows="4" maxlength="4000" required placeholder="Add details, agenda, or special instructions for attendees."></textarea></label>
 </div>
-<label class="checkline location-tbd-toggle location-tbd-control"><input id="new-location-tbd" type="checkbox" name="location_tbd"> <strong>Location TBD</strong></label>
+<div id="lodge-location-offer" class="form-actions hidden"><span id="lodge-location-caption">Use the hosting lodge’s saved location.</span><button type="button" class="secondary" id="use-lodge-location">Use Lodge Address</button></div><label class="checkline location-tbd-toggle location-tbd-control"><input id="new-location-tbd" type="checkbox" name="location_tbd"> <strong>Location TBD</strong></label>
 <details id="new-location-details" class="location-details form-section"><summary class="event-section-summary"><span class="location-summary-title">Location Details</span><span class="event-section-description" data-location-description>Venue, street address, city, state and ZIP code</span></summary>
 <p class="help">In-person and hybrid events need a venue, street address, city, state and ZIP unless Location TBD is selected. Online-only events need a meeting link instead.</p>
 <div class="form-grid"><label class="wide virtual-link-field hidden"><span class="field-caption">Online meeting link <span class="req" aria-label="required">*</span></span><input name="virtual_meeting_url" type="url" placeholder="https://example.org/meeting"></label></div>
@@ -74,7 +74,7 @@
 <label><span class="field-caption">POC phone (optional)</span><input name="poc_phone" type="tel" maxlength="50" autocomplete="off" placeholder="Phone number to publish"></label>
 <label><span class="field-caption">POC email (optional)</span><input name="poc_email" type="email" maxlength="250" autocomplete="off" placeholder="Email address to publish"></label>
 </div>
-<div class="form-title">Your contact information (not published)</div>
+<label class="checkline"><input type="checkbox" id="use-submitter-poc"> Use my submitter name, email and phone as the public event contact. I agree to publish those details.</label><div class="form-title">Your contact information (not published unless selected above)</div>
 <div class="form-grid">
 <label><span class="field-caption">Name <span class="req" aria-label="required">*</span></span><input name="contact_name" autocomplete="name" maxlength="150" required placeholder="Your full name"></label>
 <label><span class="field-caption">Email <span class="req" aria-label="required">*</span></span><input name="contact_email" type="email" autocomplete="email" required placeholder="you@example.org"></label>
@@ -83,7 +83,7 @@
 </div>
 <input name="website" class="honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" placeholder="Leave blank">
 <div id="turnstile-widget" aria-label="Anti-spam verification"></div>
-<div class="form-actions"><span>Submission does not publish the event immediately.</span><button type="submit" class="primary">Submit for Publication →</button></div>
+<div class="form-actions"><span>Submission does not publish the event immediately.</span><button type="submit" class="primary">Preview Submission →</button></div>
 </form></section>
 <section id="existing-panel" class="panel hidden">
 <h2 id="lookup-title">Update an Event</h2>
@@ -92,7 +92,7 @@
 <label><span class="field-caption">Original Submission ID <span class="req" aria-label="required">*</span></span><input id="lookup-code" placeholder="DIV4-20261018-..." autocapitalize="characters"></label>
 <label><span class="field-caption">Original contact email <span class="req" aria-label="required">*</span></span><input type="email" id="lookup-email" placeholder="name@example.com"></label>
 </div><p class="help">We'll verify the original email before displaying the event.</p>
-<button type="button" class="primary" id="lookup-button">Verify &amp; Find Event →</button>
+<button type="button" class="primary" id="lookup-button">Verify &amp; Find Event →</button><div id="submission-status-result" class="notice hidden" role="status" aria-live="polite"></div>
 <div id="existing-editor" class="hidden"><hr><h3 id="event-being-edited"></h3><p class="muted" id="event-summary"></p>
 <form id="modify-form">
 <div id="edit-fields">
@@ -112,8 +112,15 @@
 <label>Event POC position (public) <input name="poc_position" list="poc-position-choices" maxlength="120" placeholder="Choose or type a title"></label>
 <label>Event POC phone (public) <input name="poc_phone" type="tel" maxlength="50"></label>
 <label>Event POC email (public) <input name="poc_email" type="email" maxlength="250"></label>
-<label>Cost (optional) <input name="cost_details" list="cost-choices" maxlength="180" placeholder="Free, $20, dinner $25, donation..."></label>
 </div>
+<details class="form-section"><summary class="event-section-summary"><span class="location-summary-title">Additional Event Information (Optional)</span><span class="event-section-description">Cost, attire, attendees, registration, payment and flyer links</span></summary>
+<div class="form-grid">
+<label>Cost (optional) <input name="cost_details" list="cost-choices" maxlength="180" placeholder="Choose or enter: Free, $20, dinner $25, donation..."></label>
+<label>Dress / attire <input name="attire" list="attire-choices" placeholder="Choose or enter: Coat and tie, casual..."></label><label>Attendees <input name="invited_audience" list="audience-choices" placeholder="Choose or enter: All Masons, guests..."></label>
+<label class="wide">Registration link <input name="registration_url" type="url" placeholder="https://example.org/register"></label>
+<label class="wide">Payment link <input name="payment_url" type="url" placeholder="https://example.org/pay"></label>
+<label class="wide">Flyer or invitation link <input name="flyer_url" type="url" placeholder="https://example.org/event-flyer"></label>
+</div></details>
 <label class="checkline location-tbd-toggle location-tbd-control"><input id="edit-location-tbd" type="checkbox" name="location_tbd"> <strong>Location TBD</strong></label>
 <details id="edit-location-details" class="location-details form-section"><summary class="event-section-summary"><span class="location-summary-title">Location Details</span><span class="event-section-description" data-location-description>Venue, street address, city, state and ZIP code</span></summary>
 <div class="form-grid"><label class="wide virtual-link-field hidden">Online meeting link <input name="virtual_meeting_url" type="url" placeholder="https://example.org/meeting"></label></div>
@@ -146,28 +153,11 @@
 <div class="desk-scope-bar"><div class="desk-scope-title"><strong>Working division</strong><p class="help" id="desk-division-caption" aria-live="polite">Loading division permissions…</p></div><div id="desk-division-buttons" class="desk-division-buttons" role="group" aria-label="Working division"></div><select id="desk-division" hidden aria-hidden="true" tabindex="-1" disabled><option value="">Loading divisions…</option></select></div>
 <nav class="tabs desk-tabs" aria-label="Inspector Desk sections">
 <button class="tab active" data-tab="dashboard" type="button">Dashboard</button>
-<button class="tab" data-tab="requests" type="button">Review Submissions</button>
-<details class="desk-nav-menu">
-<summary>Events <span class="desk-nav-chevron" aria-hidden="true"></span></summary>
-<div class="desk-nav-popover" role="group" aria-label="Event management">
-<button class="tab" data-tab="import" type="button">Import Events</button>
-<button class="tab" data-tab="events" type="button">Manage Published Events</button>
-</div>
-</details>
+<button class="tab" data-tab="requests" type="button">Submissions <span id="desk-pending-count" class="desk-nav-count hidden"></span></button>
+<details class="desk-nav-menu"><summary>Events <span class="desk-nav-chevron" aria-hidden="true"></span></summary><div class="desk-nav-popover" role="group" aria-label="Event management"><button class="tab" data-tab="events" type="button">Published Events</button><button class="tab" data-tab="import" type="button">Bulk Import</button><button class="tab" data-tab="history" type="button">Status Log</button></div></details>
+<details class="desk-nav-menu"><summary>Directory <span id="desk-correction-count" class="desk-nav-count hidden"></span><span class="desk-nav-chevron" aria-hidden="true"></span></summary><div class="desk-nav-popover" role="group" aria-label="Directory"><button class="tab" data-tab="lodges" type="button">Lodges</button><button class="tab" data-tab="staff" type="button">Inspectors</button><button class="tab system-admin-only hidden" data-tab="divisions" type="button">Divisions &amp; Districts</button><button class="tab admin-only hidden" data-tab="corrections" type="button">Corrections</button></div></details>
 <button class="tab" data-tab="resources" type="button">Resources</button>
-<button class="tab" data-tab="history" type="button">Status Log</button>
-<details class="desk-nav-menu">
-<summary>Administration <span class="desk-nav-chevron" aria-hidden="true"></span></summary>
-<div class="desk-nav-popover" role="group" aria-label="Administration">
-<button class="tab admin-only hidden" data-tab="corrections" type="button">Corrections</button>
-<button class="tab" data-tab="lodges" type="button">Lodges</button>
-<button class="tab" data-tab="staff" type="button">Inspectors</button>
-<button class="tab system-admin-only hidden" data-tab="divisions" type="button">Divisions &amp; Districts</button>
-<button class="tab system-admin-only hidden" data-tab="newsletter" type="button">Newsletter</button>
-<button class="tab admin-only hidden" data-tab="regional-settings" type="button">Division Settings</button><button class="tab system-admin-only hidden" data-tab="settings" type="button">System Settings</button>
-</div>
-</details>
-</nav>
+<details class="desk-nav-menu admin-only hidden"><summary>Administration <span class="desk-nav-chevron" aria-hidden="true"></span></summary><div class="desk-nav-popover" role="group" aria-label="Administration"><button class="tab admin-only hidden" data-tab="regional-settings" type="button">Division Settings</button><button class="tab system-admin-only hidden" data-tab="newsletter" type="button">Newsletter</button><button class="tab system-admin-only hidden" data-tab="settings" type="button">System Settings</button></div></details></nav>
 <section id="desk-read-only-notice" class="panel hidden" aria-live="polite"><h3 id="desk-read-only-heading">Division information</h3><p id="desk-read-only-message"></p><div class="form-actions"><button type="button" class="secondary" id="desk-view-lodges">View Lodges</button><button type="button" class="secondary" id="desk-view-inspectors">View Inspectors</button></div></section>
 <section id="tab-dashboard" class="panel">
 <div class="review-title"><div><h3>Inspector Dashboard</h3>
@@ -251,7 +241,7 @@
 <label>Status <select id="filter-status"><option value="pending" selected>Awaiting Publication</option><option value="all">All statuses</option><option value="approved">Verified for Publication</option><option value="needs_correction">Returned for Correction</option><option value="rejected">Not Published</option></select></label>
 <label>Event type <select id="filter-type"><option value="">All types</option></select></label>
 <label>Lodge <input id="filter-lodge" placeholder="Search lodge"></label>
-<label>Event date from <input id="filter-event-from" type="date"></label>
+<label>Quick event date range <select id="request-date-range"><option value="">Any date / custom</option><option value="upcoming">Upcoming</option><option value="past">Past</option><option value="30">Next 30 days</option><option value="90">Next 90 days</option></select></label><label>Event date from <input id="filter-event-from" type="date"></label>
 <label>Event date through <input id="filter-event-to" type="date"></label>
 <label>Submitted from <input id="filter-from" type="date"></label>
 <label>Submitted through <input id="filter-to" type="date"></label>
@@ -282,7 +272,7 @@
 <h3>Manage Published Events</h3>
 <p class="muted">Find active and cancelled events, check calendar delivery, and edit an approved event directly. Inspector edits are recorded and automatically synchronized.</p>
 <div class="filters">
-<label>Search events<input id="event-search" placeholder="Title, lodge, or event ID"></label>
+<label>Search events<input id="event-search" placeholder="Title, lodge, or event ID"></label><label>Date range<select id="event-range"><option value="">All dates</option><option value="upcoming">Upcoming</option><option value="past">Past</option><option value="30">Next 30 days</option><option value="90">Next 90 days</option></select></label><label>Sort<select id="event-sort"><option value="desc">Newest event date first</option><option value="asc">Earliest event date first</option></select></label>
 <label>Status<select id="event-status"><option value="active">Active</option><option value="all">All</option><option value="cancelled">Cancelled</option></select></label>
 <button type="button" id="event-search-go" class="secondary">Search</button>
 </div>

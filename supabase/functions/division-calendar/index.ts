@@ -158,6 +158,17 @@ Deno.serve(async req=>{
    }:null;
    return json({email:a.email,staff,mfa},200,origin);
   }
+  if(action==='submission-status'){
+   if(req.method!=='GET')return err('GET required',405,origin);
+   if(!a.user||!a.email)throw Error('Verify your original contact email first');
+   const code=clean(u.searchParams.get('code'),80).toUpperCase();if(!code)throw Error('Enter the Submission ID');
+   const {data:record,error}=await db.from('event_requests').select('request_code,request_type,status,division_id,proposed_fields,reviewer_public_message,approved_event_id,event_id').eq('request_code',code).eq('requester_email',a.email).maybeSingle();
+   if(error||!record)throw Error('Submission not found for this verified email');
+   const eventId=record.approved_event_id||record.event_id;const event=eventId?await db.from('events').select('id,title,status,starts_at,calendar_last_synced_at').eq('id',eventId).eq('division_id',record.division_id).maybeSingle():{data:null,error:null};
+   const published=record.status==='approved'&&event.data?.status==='active'&&!!event.data.calendar_last_synced_at;
+   const month=published?new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit'}).format(new Date(event.data!.starts_at)):null;
+   return json({status:record.status,title:String(event.data?.title||record.proposed_fields?.title||'Calendar submission'),message:record.reviewer_public_message||'',division_id:record.division_id,published,event_id:published?eventId:null,month},200,origin);
+  }
   if(action==='locate'){
    if(!a.user)throw Error('Verify your email using the sign-in link first');
    const key=clean(u.searchParams.get('code'),80).toUpperCase();
@@ -335,7 +346,11 @@ Deno.serve(async req=>{
    requiredStaff(a);
    const {data,error}=await db.rpc('regional_inspector_dashboard_data',{p_staff:a.staff.id,p_requested:requestedDivision});
    if(error)throw Error(error.message);
-   return json(data||{counts:{pending:0,corrections:0,failed:0,queued:0},requests:[],failures:[],recent:[]},200,origin);
+   const result=data||{counts:{pending:0,corrections:0,failed:0,queued:0},requests:[],failures:[],recent:[]};
+   const upcoming=await db.from('events').select('id',{count:'exact',head:true}).in('division_id',scope).eq('status','active').gte('ends_at',new Date().toISOString());if(!upcoming.error)result.counts.upcoming=upcoming.count||0;
+   const staff=a.staff,system=staff.role==='admin'&&staff.regional_role==='system_admin'&&staff.division_id===null;
+   if(system||staff.role==='admin'){const assignments=system?{data:scope.map(division_id=>({division_id})),error:null}:await db.from('staff_division_assignments').select('division_id').eq('staff_id',staff.id).eq('role','division_admin').in('division_id',scope);const ids=(assignments.data||[]).map(x=>x.division_id);if(!assignments.error&&ids.length){const corrections=await db.from('division_correction_requests').select('id',{count:'exact',head:true}).in('division_id',ids).in('status',['pending','reviewing']);if(!corrections.error)result.counts.directory_corrections=corrections.count||0;}}
+   return json(result,200,origin);
   }
   if(action==='calendar-sync-overview'){
    requiredStaff(a);
@@ -403,8 +418,9 @@ Deno.serve(async req=>{
    const term=clean(u.searchParams.get('search'),100).replace(/[%,()]/g,'');
    const status=clean(u.searchParams.get('status'),20);
    const pg=Math.max(0,Math.min(1000,Number(u.searchParams.get('page'))||0));
-   let q=db.from('events').select('id,division_id,event_code,title,event_type,hosted_by,district,starts_at,ends_at,status,google_event_id,calendar_last_synced_at,version,location_name,location_city',{count:'exact'}).in('division_id',scope).order('starts_at',{ascending:false});
+   let q=db.from('events').select('id,division_id,event_code,title,event_type,hosted_by,district,starts_at,ends_at,status,google_event_id,calendar_last_synced_at,version,location_name,location_city',{count:'exact'}).in('division_id',scope).order('starts_at',{ascending:u.searchParams.get('sort')==='asc'});
    if(status==='active'||status==='cancelled')q=q.eq('status',status);
+   const range=u.searchParams.get('range'),now=new Date();if(range==='upcoming'||range==='30'||range==='90')q=q.gte('ends_at',now.toISOString());if(range==='past')q=q.lt('ends_at',now.toISOString());if(range==='30'||range==='90')q=q.lt('starts_at',new Date(now.getTime()+Number(range)*86400000).toISOString());
    if(term)q=q.or('title.ilike.%'+term+'%,event_code.ilike.%'+term+'%,hosted_by.ilike.%'+term+'%');
    const {data,count,error}=await q.range(pg*50,pg*50+49);
    if(error)throw Error(error.message);

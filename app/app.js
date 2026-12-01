@@ -258,7 +258,7 @@ function mode(k){
  $('new-panel').classList.toggle('hidden',k!=='new');
  $('existing-panel').classList.toggle('hidden',k==='new');
  $('existing-editor').classList.add('hidden');
- $('lookup-title').textContent=k==='cancel'?'Cancel an Event':'Update an Event';
+ $('lookup-title').textContent=k==='status'?'Check Submission Status':k==='cancel'?'Cancel an Event':'Update an Event';$('lookup-button').textContent=k==='status'?'Verify & Check Status →':'Verify & Find Event →';$('submission-status-result').classList.add('hidden');
 }
 function values(form){const f=Object.fromEntries(new FormData(form));all('[type=checkbox]',form).forEach(x=>{if(x.name)f[x.name]=x.checked});return f}
 function composedCalendarTitle(form){
@@ -375,6 +375,29 @@ const syncNewLocation=locationControls($('new-form'));
 const syncNewTitle=titleControls($('new-form'));
 const syncEditLocation=locationControls($('modify-form'));
 const syncEditTitle=titleControls($('modify-form'));
+
+/* Convenience features use the current form only. No submitter information is stored. */
+const newForm=$('new-form');
+let publicLodges=null,lodgeOffer=null;
+const hostKey=v=>String(v||'').trim().toLowerCase();
+async function offerLodgeAddress(){
+ const host=hostKey(newForm.elements.hosted_by.value);lodgeOffer=null;$('lodge-location-offer').classList.add('hidden');if(!host)return;
+ try{if(!publicLodges){const res=await fetch(ROOT+'/functions/v1/division-lodges?action=public');if(!res.ok)return;publicLodges=(await res.json()).lodges||[];}
+ if(host!==hostKey(newForm.elements.hosted_by.value))return;
+ const matches=publicLodges.filter(l=>[l.lodge_name,l.lodge_name+' Lodge No. '+l.lodge_number,l.lodge_name+' No. '+l.lodge_number].some(v=>hostKey(v)===host)&&districtRecord(l.district));
+ if(matches.length!==1)return;lodgeOffer=matches[0];$('lodge-location-caption').textContent='Use saved address: '+[lodgeOffer.venue_name,lodgeOffer.address_line1,lodgeOffer.city].filter(Boolean).join(', ');$('lodge-location-offer').classList.remove('hidden');
+ }catch{}
+}
+newForm.elements.hosted_by.addEventListener('change',offerLodgeAddress);
+$('use-lodge-location').onclick=()=>{if(!lodgeOffer)return;const l=lodgeOffer;if(newForm.elements.event_mode.value==='online')return toast('Choose an in-person or hybrid event first.',true);newForm.elements.location_tbd.checked=false;syncNewLocation();for(const [field,key] of [['location_name','venue_name'],['location_address1','address_line1'],['location_address2','address_line2'],['location_city','city'],['location_state','state'],['location_zip','zip_code']])newForm.elements[field].value=l[key]|| (field==='location_name'?l.lodge_name+' Lodge':field==='location_state'?'CA':'');if(!divisionWideType(newForm.elements.event_type.value))newForm.elements.district.value=l.district;syncDivisionRouting(newForm);syncNewTitle();$('new-location-details').open=true;};
+let suggestedEnd='';
+newForm.elements.start_local.addEventListener('change',()=>{const start=newForm.elements.start_local.value,end=newForm.elements.end_local;if(!start||end.value&&end.value!==suggestedEnd)return;const time=new Date(start+'Z');if(!Number.isFinite(time.getTime()))return;time.setUTCHours(time.getUTCHours()+2);end.value=time.toISOString().slice(0,16);suggestedEnd=end.value;});
+function syncPublicContact(){if(!$('use-submitter-poc').checked)return;for(const [p,c] of [['poc_name','contact_name'],['poc_email','contact_email'],['poc_phone','contact_phone']])newForm.elements[p].value=newForm.elements[c].value;}
+$('use-submitter-poc').onchange=()=>{if($('use-submitter-poc').checked)syncPublicContact();else for(const p of ['poc_name','poc_email','poc_phone'])newForm.elements[p].value='';};
+for(const k of ['contact_name','contact_email','contact_phone'])newForm.elements[k].addEventListener('input',syncPublicContact);
+function previewEvent(event){const address=[event.location_name,event.location_address1,event.location_address2,event.location_city,event.location_state,event.location_zip].filter(Boolean).join(', ');const date=v=>v?new Date(v+'Z').toLocaleString('en-US',{timeZone:'UTC',dateStyle:'full',timeStyle:'short'})+' Pacific':'Not provided';return [event.title||event.event_name,'Start: '+date(event.start_local),'End: '+date(event.end_local),'Location: '+(event.event_mode==='online'?'Online event':event.location_tbd?'Location TBD':address),event.invited_audience?'Attendees: '+event.invited_audience:'',event.attire?'Attire: '+event.attire:'',event.cost_details?'Cost: '+event.cost_details:'',event.public_description||'',event.registration_url?'Registration: '+event.registration_url:'',event.payment_url?'Payment: '+event.payment_url:'',event.flyer_url?'Flyer: '+event.flyer_url:'',event.poc_name||event.poc_email||event.poc_phone?'Public contact: '+[event.poc_name,event.poc_position,event.poc_email,event.poc_phone].filter(Boolean).join(' · '):'','Private submitter details are not published. Inspector verification is required before publication.'].filter(Boolean).join('\n\n');}
+function submissionReceipt(code,host,again){document.querySelectorAll('.submission-receipt').forEach(n=>n.remove());const receipt=document.createElement('div');receipt.className='notice submission-receipt';receipt.append(document.createTextNode('Submission received · '+code+' · Awaiting verification. '));const copy=document.createElement('button');copy.type='button';copy.className='secondary';copy.textContent='Copy Submission ID';copy.onclick=async()=>{try{await navigator.clipboard.writeText(code);copy.textContent='Copied'}catch{window.prompt('Copy Submission ID:',code)}};receipt.append(copy);if(again){const next=document.createElement('button');next.type='button';next.className='secondary';next.textContent='Submit Another Event';next.onclick=()=>{receipt.remove();newForm.elements.hosted_by.value=host||'';syncDivisionRouting(newForm,true);syncNewTitle();offerLodgeAddress();newForm.elements.event_name.focus();};receipt.append(next)}const parent=again?newForm:$('existing-panel');parent.append(receipt);receipt.scrollIntoView({block:'nearest',behavior:'smooth'});}
+
 bindDivisionRouting($('new-form'),syncNewTitle);
 bindDivisionRouting($('modify-form'),syncEditTitle);
 async function identity(){
@@ -474,6 +497,7 @@ async function init(){
   }
   const divisionChoice=$('new-form').elements.division_id;
   for(const d of conf.divisions||[])divisionChoice.add(new Option(d.name,String(d.id)));
+  const preferred=window.norcalPublicScope?.get();if(preferred&&[...divisionChoice.options].some(o=>o.value===preferred))divisionChoice.value=preferred;
   syncDivisionRouting($('new-form'));syncNewTitle();
   $('banner').classList.toggle('hidden',conf.public_submissions_enabled);
   if(conf.turnstile_site_key){
@@ -486,7 +510,7 @@ async function init(){
   if(!state.user)restoreOtp();
   const qs=new URLSearchParams(location.search);
   const action=qs.get('action');
-  if(action==='change'||action==='cancel'){mode(action);$('lookup-code').value=qs.get('id')||qs.get('code')||''}
+  if(action==='change'||action==='cancel'||action==='status'){mode(action);$('lookup-code').value=qs.get('id')||qs.get('code')||''}
   db.auth.onAuthStateChange(()=>setTimeout(()=>identity().catch(()=>{}),0));
  }catch(e){notify('Connection problem: '+e.message,true)}
 }
@@ -572,13 +596,15 @@ $('signin-change-email').onclick=()=>{clearOtp();$('signin-email').focus()};
 $('new-form').onsubmit=async e=>{
  e.preventDefault();const btn=e.submitter;busy(btn,true);
  try{
-  const f=values(e.target),event={};
+  syncPublicContact();const f=values(e.target),event={};
   for(const k of ['title','event_name','event_type','hosted_by','district','start_local','end_local','event_mode','virtual_meeting_url','location_name','location_address1','location_address2','location_city','location_state','location_zip','location_tbd','public_description','attire','invited_audience','registration_url','payment_url','flyer_url','poc_name','poc_position','poc_phone','poc_email','cost_details'])event[k]=f[k]??'';
   const division_id=divisionWideType(event.event_type)?Number(f.division_id):null;
+  if(event.end_local<=event.start_local)throw Error('End time must be after start time.');
+  if(!await divisionQuestion(previewEvent(event),{title:'Preview Calendar Listing',cancelLabel:'Back to Edit',confirmLabel:'Submit for Verification'}))return;
   const result=await api('submit',{kind:'new',division_id,name:f.contact_name,email:f.contact_email,phone:f.contact_phone,message:f.contact_message,website:f.website||'',turnstile_token:turnstileToken,event});
   notify('Calendar submission received.\nSubmission ID: '+result.request_code+'\nSave this number. Your listing is awaiting inspector verification and publication. Lodges schedule their own events.');
-  const receipt=document.createElement('div');receipt.className='notice';receipt.style.whiteSpace='pre-line';receipt.textContent='Submission received! Submission ID: '+result.request_code+' — Save this number. Awaiting publication verification.'; e.target.append(receipt);
-  e.target.reset();syncNewLocation();syncDivisionRouting(e.target);syncNewTitle();turnstileToken='';if(window.turnstile)window.turnstile.reset();
+  submissionReceipt(result.request_code,event.hosted_by,true);
+  e.target.reset();suggestedEnd='';$('lodge-location-offer').classList.add('hidden');syncNewLocation();syncDivisionRouting(e.target);syncNewTitle();turnstileToken='';if(window.turnstile)window.turnstile.reset();
  }catch(ex){notify(ex.message,true)}finally{busy(btn,false)}
 };
 $('lookup-button').onclick=async e=>{
@@ -594,10 +620,11 @@ $('lookup-button').onclick=async e=>{
     notify('Verify the original contact email first. Enter the emailed eight-digit code to continue.');
     return;
   }
+  if(state.mode==='status'){const result=await api('submission-status',null,{code});const box=$('submission-status-result');box.replaceChildren();const labels={pending:'Awaiting Verification',approved:'Verified for Publication',needs_correction:'Returned for Correction',rejected:'Not Published'};const headline=document.createElement('strong');headline.textContent=labels[result.status]||'Status unavailable';box.append(headline,document.createElement('br'),document.createTextNode(result.title+' · '+code));if(result.message){const message=document.createElement('p');message.textContent=result.message;box.append(message)}if(result.published){const a=document.createElement('a');a.href='/calendar/?event='+encodeURIComponent(result.event_id)+'&division='+encodeURIComponent(result.division_id)+'&month='+encodeURIComponent(result.month);a.textContent='View Published Event ↗';box.append(document.createElement('br'),a)}box.classList.remove('hidden');return;}
   const result=await api('locate',null,{code});
   state.event=result.event;state.original={};
   const form=$('modify-form');form.dataset.eventDivision=String(result.event.division_id||'');
-  for(const k of ['title','event_name','event_type','hosted_by','district','event_mode','virtual_meeting_url','location_name','location_address1','location_address2','location_city','location_state','location_zip','public_description','location_tbd','poc_name','poc_position','poc_phone','poc_email','cost_details']){
+  for(const k of ['title','event_name','event_type','hosted_by','district','event_mode','virtual_meeting_url','location_name','location_address1','location_address2','location_city','location_state','location_zip','public_description','location_tbd','poc_name','poc_position','poc_phone','poc_email','cost_details','attire','invited_audience','registration_url','payment_url','flyer_url']){
     const v=k==='location_address1'?(result.event.location_address1||result.event.location_address||''):(result.event[k]??'');
     state.original[k]=v;
     if(form.elements[k]){
@@ -638,7 +665,7 @@ $('modify-form').onsubmit=async e=>{
   if(!session)throw Error('Sign in with the original contact email');
   const result=await api('submit',{kind:state.mode,name:session.user.user_metadata.full_name||session.user.email,email:session.user.email,request_code:state.event.event_code,changes,reason:$('cancel-reason').value,message:$('modify-message').value});
   notify('Your '+(state.mode==='cancel'?'cancellation':'update')+' submission was received.\nSubmission ID: '+result.request_code+'\nThe existing calendar listing remains unchanged until an inspector verifies and publishes the update.');
-  $('existing-editor').classList.add('hidden');
+  $('existing-editor').classList.add('hidden');submissionReceipt(result.request_code,'',false);
  }catch(ex){notify(ex.message,true)}finally{busy(btn,false)}
 };
 let page=0,historyPage=0;
@@ -652,7 +679,8 @@ async function loadRequests(p=0){
   $('page-label').textContent='Page '+(page+1);
   $('prev-page').disabled=page===0;$('next-page').disabled=(page+1)*50>=data.total;
   out.replaceChildren();
-  if(!data.items.length){out.textContent='No submissions match your filters.';return}
+  if($('filter-status').value==='pending'&&!filters.search&&!filters.from&&!filters.to&&!filters.type&&!filters.lodge&&!filters.event_from&&!filters.event_to)setDeskCount('desk-pending-count',data.total);
+  if(!data.items.length){out.textContent=$('filter-status').value==='pending'?'No submissions awaiting verification match these filters.':'No submissions match your filters.';return}
   for(const item of data.items){
    const b=document.createElement('button');b.className='request-row';
    b.innerHTML='<span><strong>'+safe(item.event_title||nice(item.request_type))+'</strong><small>'+safe(deskDivisionName(item.division_id))+' · '+safe(item.request_code)+' · '+safe(nice(item.request_type))+'</small></span><small class="date">'+safe(fmt(item.submitted_at))+'</small><span class="chip '+safe(item.status)+'">'+safe(nice(item.status))+'</span>';
@@ -661,6 +689,7 @@ async function loadRequests(p=0){
  }catch(e){out.textContent='Unable to load submissions.';toast(e.message,true)}
 }
 $('refresh-requests').onclick=()=>loadRequests(0);
+$('request-date-range').onchange=()=>{const k=$('request-date-range').value;const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));const date=new Date(parts.year+'-'+parts.month+'-'+parts.day+'T12:00:00Z');const today=date.toISOString().slice(0,10);$('filter-event-from').value=k&&k!=='past'?today:'';if(k==='30'||k==='90')date.setUTCDate(date.getUTCDate()+Number(k));else if(k==='past')date.setUTCDate(date.getUTCDate()-1);$('filter-event-to').value=['30','90','past'].includes(k)?date.toISOString().slice(0,10):'';loadRequests(0);};
 $('prev-page').onclick=()=>loadRequests(page-1);
 $('next-page').onclick=()=>loadRequests(page+1);
 
@@ -850,6 +879,7 @@ async function detail(id){
   const pairs=[['Division',deskDivisionName(r.division_id)],['Submission ID',r.request_code],['Submission type',nice(r.request_type)],['Submitted',fmt(r.submitted_at)],['Status',nice(r.status)],['Title',effective.title],['Event type',effective.event_type],['Hosting lodge',effective.hosted_by],['District',effective.district?('No. '+effective.district):'—'],['Start',effective.start_local],['End',effective.end_local],['Description',effective.public_description],['Event format',nice(effective.event_mode||'in_person')],['Venue',effective.location_tbd?'Location TBD':effective.location_name],['Address',effective.location_tbd?'Location TBD':address],['Event POC name',effective.poc_name],['Event POC position',effective.poc_position],['Event POC phone',effective.poc_phone],['Event POC email',effective.poc_email],['Cost',effective.cost_details],['Attire',effective.attire],['Attendees',effective.invited_audience],['Registration URL',effective.registration_url],['Payment URL',effective.payment_url],['Flyer / invitation URL',effective.flyer_url],['Cancellation reason',effective.reason],['Contact',r.requester_name],['Email',r.requester_email],['Telephone',r.requester_phone],['Message',r.requester_message]];
   target.innerHTML='<div class="review-title"><div><h2>'+safe(effective.title||nice(r.request_type))+'</h2><p class="muted">'+safe(deskDivisionName(r.division_id))+' · '+safe(r.request_code)+'</p></div><span class="chip '+safe(r.status)+'">'+safe(nice(r.status))+'</span></div><div class="detail-grid">'+pairs.map(([k,v])=>'<div><small>'+safe(k)+'</small>'+safe(v??'—')+'</div>').join('')+'</div><h3>Inspector revisions</h3><p class="help">The submitted details remain unchanged. Saved inspector corrections are recorded separately.</p><div id="request-diff"></div><div id="inspector-editor-host"></div><hr><h3>Review &amp; delivery</h3><label>Message to submitter (optional)<textarea id="review-note" rows="2"></textarea></label><div class="review-actions" id="review-actions"></div><div id="delivery-summary"></div><h3>Submission history</h3><div class="timeline" id="item-history"></div>';
   showDifferences($('request-diff'),submitted,effective);
+  if(r.request_type==='change'){const box=document.createElement('div');box.className='revision-comparison';const heading=document.createElement('h3');heading.textContent='Changes requested by the submitter';target.querySelector('.detail-grid').before(heading,box);showDifferences(box,eventFormValues(event),submitted);}
   const advisory=document.createElement('div');
   advisory.className='coordination-advisory';advisory.setAttribute('role','status');
   advisory.textContent='Checking published calendar events for possible scheduling overlaps…';
@@ -923,18 +953,20 @@ function dashboardElement(tag,className,textValue){
  if(textValue!==undefined)n.textContent=String(textValue);
  return n;
 }
+function setDeskCount(id,value){const n=$(id);n.textContent=String(value??'');n.classList.toggle('hidden',!Number.isFinite(value)||value===0);}
 async function loadDashboard(){
  const scopeVersion=deskScopeVersion;const stats=$('dashboard-stats'),requests=$('dashboard-requests'),failures=$('dashboard-failures'),recent=$('dashboard-recent');
  stats.textContent='Loading dashboard…';requests.replaceChildren();failures.replaceChildren();recent.replaceChildren();
  try{
   const d=await api('dashboard'),counts=d.counts||{};
   if(scopeVersion!==deskScopeVersion)return;
-  stats.replaceChildren();
+  stats.replaceChildren();setDeskCount('desk-pending-count',Number(counts.pending||0));setDeskCount('desk-correction-count',counts.directory_corrections);
   const cards=[
     {name:'Awaiting Publication',value:counts.pending||0,kind:'requests',filter:'pending'},
     {name:'Returned for Correction',value:counts.corrections||0,kind:'requests',filter:'needs_correction'},
-    {name:'Calendar failures',value:counts.failed||0,kind:'events',filter:null},
-    {name:'Syncing / queued',value:counts.queued||0,kind:'events',filter:null}
+    ...(Number.isFinite(counts.directory_corrections)?[{name:'Directory Corrections',value:counts.directory_corrections,kind:'corrections',filter:null}]:[]),
+    {name:'Calendar Sync Issues',value:counts.failed||0,kind:'events',filter:null},
+    {name:'Upcoming Events',value:counts.upcoming||0,kind:'events',filter:'upcoming'}
   ];
   for(const card of cards){
    const button=dashboardElement('button','dashboard-stat');
@@ -943,7 +975,7 @@ async function loadDashboard(){
      dashboardElement('span','',card.name));
    button.onclick=async()=>{
     if(card.kind==='requests')$('filter-status').value=card.filter;
-    if(card.kind==='events')$('event-status').value='all';
+    if(card.kind==='events'){$('event-status').value='all';$('event-range').value=card.filter||'';}
     await activateInspectorTab(card.kind);
    };
    stats.append(button);
@@ -953,7 +985,7 @@ async function loadDashboard(){
    btn.type='button';
    btn.append(dashboardElement('strong','',req.title||'Event submission'),
      dashboardElement('small','muted',[deskDivisionName(req.division_id),req.code||'',nice(req.status)].filter(Boolean).join(' · ')+' · '+fmt(req.submitted_at)));
-   btn.onclick=async()=>{await activateInspectorTab('requests');await detail(req.id)};
+   btn.onclick=async()=>{await activateInspectorTab('requests',req.division_id);await detail(req.id)};
    requests.append(btn);
   }
   if(!d.requests?.length)requests.append(dashboardElement('p','muted','No submissions awaiting verification.'));
@@ -964,7 +996,7 @@ async function loadDashboard(){
      dashboardElement('p','dashboard-error-text',item.error||'Google Calendar did not accept the last update.'));
    const actions=dashboardElement('div','dashboard-entry-actions');
    const open=dashboardElement('button','secondary','Open Event');open.type='button';
-   open.onclick=async()=>{await activateInspectorTab('events');await eventDetail(item.id)};
+   open.onclick=async()=>{await activateInspectorTab('events',item.division_id);await eventDetail(item.id)};
    const retry=dashboardElement('button','primary','Retry now');retry.type='button';
    retry.onclick=async()=>{
     retry.disabled=true;
@@ -986,8 +1018,8 @@ async function loadDashboard(){
      dashboardElement('span','',auditAction(item)),
      dashboardElement('small','muted',[deskDivisionName(item.division_id),fmt(item.at),item.actor||'System'].filter(Boolean).join(' · ')));
    btn.onclick=async()=>{
-    if(item.event_id){await activateInspectorTab('events');await eventDetail(item.event_id)}
-    else if(item.request_id){await activateInspectorTab('requests');await detail(item.request_id)}
+    if(item.event_id){await activateInspectorTab('events',item.division_id);await eventDetail(item.event_id)}
+    else if(item.request_id){await activateInspectorTab('requests',item.division_id);await detail(item.request_id)}
    };
    recent.append(btn);
   }
@@ -1000,7 +1032,7 @@ async function loadEvents(p=0){
  const scopeVersion=deskScopeVersion;eventPage=Math.max(0,p);
  const list=$('event-list');list.textContent='Loading events…';$('event-detail').classList.add('hidden');
  try{
-  const data=await api('events',null,{page:eventPage,status:$('event-status').value,search:$('event-search').value});
+  const data=await api('events',null,{page:eventPage,status:$('event-status').value,search:$('event-search').value,range:$('event-range').value,sort:$('event-sort').value});
   if(scopeVersion!==deskScopeVersion)return;
   $('event-count').textContent=data.total+' event'+(data.total===1?'':'s');
   $('event-page').textContent='Page '+(eventPage+1);
@@ -1015,7 +1047,7 @@ async function loadEvents(p=0){
   }
  }catch(e){list.textContent=e.message;toast(e.message,true)}
 }
-$('event-search-go').onclick=()=>loadEvents(0);
+$('event-search-go').onclick=()=>loadEvents(0);$('event-range').onchange=$('event-sort').onchange=()=>loadEvents(0);
 $('event-search').onkeydown=e=>{if(e.key==='Enter')loadEvents(0)};
 $('event-prev').onclick=()=>loadEvents(eventPage-1);
 $('event-next').onclick=()=>loadEvents(eventPage+1);
@@ -1027,6 +1059,7 @@ async function eventDetail(id){
   const job=d.calendar?.[0],status=calendarState(ev,job);
   host.innerHTML='<h2>'+safe(ev.title)+'</h2><p class="muted">'+safe(deskDivisionName(ev.division_id))+' · '+safe(ev.event_code)+' · '+safe(nice(ev.status))+'</p><p><b>Starts:</b> '+safe(fmt(ev.starts_at))+' · <b>Location:</b> '+safe(ev.location_name||'Location TBD')+'</p><p><b>Event point of contact:</b> '+safe(ev.poc_name||'Not provided')+(ev.poc_position?' ('+safe(ev.poc_position)+')':'')+(ev.poc_phone?' · '+safe(ev.poc_phone):'')+(ev.poc_email?' · '+safe(ev.poc_email):'')+'</p>'+(ev.cost_details?'<p><b>Cost:</b> '+safe(ev.cost_details)+'</p>':'')+'<p><b>Google Calendar:</b> <span class="chip '+status.tone+'">'+safe(status.label)+'</span></p>'+(job?.last_error?'<p class="notice error">Sync issue: '+safe(job.last_error)+'</p>':'')+'<div class="review-actions" id="event-actions"></div><div id="event-editor-host"></div><h3>Recent history</h3><div id="event-history" class="timeline"></div>';
   const actions=$('event-actions');
+  if(ev.status==='active'){const duplicate=document.createElement('button');duplicate.type='button';duplicate.className='secondary';duplicate.textContent='Duplicate as New Event';duplicate.onclick=async()=>{if(!await divisionQuestion('Create a new submission using this event’s public details? Dates and contact information will be cleared.',{title:'Duplicate event',confirmLabel:'Create draft'}))return;show('public');mode('new');newForm.reset();for(const key of editorFields){if(['title','calendar_title_override','start_local','end_local','virtual_meeting_url','poc_name','poc_position','poc_phone','poc_email'].includes(key))continue;const input=newForm.elements[key];if(!input)continue;if(key==='location_tbd')input.checked=!!initial[key];else input.value=initial[key]||'';}if(newForm.elements.division_id)newForm.elements.division_id.value=String(ev.division_id);syncNewLocation();syncDivisionRouting(newForm);syncNewTitle();newForm.elements.start_local.focus();};actions.append(duplicate);}
   if(ev.status==='active'){
    const edit=document.createElement('button');edit.className='secondary';edit.textContent='Edit Published Event';
    edit.onclick=()=>inspectorEditor($('event-editor-host'),initial,
@@ -1101,7 +1134,7 @@ async function eventDetail(id){
   host.scrollIntoView({block:'start',behavior:'smooth'});
  }catch(e){host.textContent=e.message;toast(e.message,true)}
 }
-async function activateInspectorTab(key){
+async function activateInspectorTab(key,recordDivision=null){
  if($('admin-view').classList.contains('mfa-locked')){
   toast('Complete authenticator verification to access the Inspector Desk.',true);return;
  }
@@ -1111,8 +1144,9 @@ async function activateInspectorTab(key){
   return;
  }
  try{await ensureDeskScope();}catch(ex){toast(ex.message,true);return;}
+ if(recordDivision&&deskDivision===null&&deskDivisionRecord(recordDivision)?.event_access){deskDivision=Number(recordDivision);deskScopeVersion++;}
  if(key!=='dashboard'&&deskScopedTabs.has(key)&&deskDivision===null){deskDivision=deskDefaultDivision();deskScopeVersion++;}
- deskTab=key;refreshDeskScopeUI();
+ deskTab=key;refreshDeskScopeUI();setDeskCount('desk-pending-count',null);setDeskCount('desk-correction-count',null);
  all('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===key));
  all('.desk-nav-menu').forEach(menu=>{
   menu.classList.toggle('active',!!menu.querySelector('.tab.active'));
@@ -1138,7 +1172,7 @@ async function activateInspectorTab(key){
  if(key==='regional-settings')await window.loadRegionalSettings?.(deskDivision);
  if(key==='settings')await Promise.allSettled([loadSettings(),window.loadWebsiteSettings?.(),window.loadNewsletter?.()]);
 }
-all('.tab').forEach(t=>t.onclick=()=>activateInspectorTab(t.dataset.tab));
+all('.tab').forEach(t=>t.onclick=async()=>{if(t.dataset.tab===deskTab)return;if(document.querySelector('#inspector-editor-host form,#event-editor-host form,#lodge-edit-form:not(.hidden),#resources-editor:not(.hidden)')||!$('staff-editor').classList.contains('hidden')||window.regionalSettingsDirty?.()){if(!await divisionQuestion('Leave this section? Unsaved edits may be lost.',{title:'Unsaved edits',confirmLabel:'Leave section'}))return;window.closeLodgeEditor?.();window.closeRegionalResourceEditor?.();$('staff-editor').classList.add('hidden');for(const id of ['inspector-editor-host','event-editor-host'])$(id)?.replaceChildren();}activateInspectorTab(t.dataset.tab);});
 // Native details/summary menus support keyboard, touch, and mouse.
 const deskMenus=all('.desk-nav-menu');
 for(const menu of deskMenus){
