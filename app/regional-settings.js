@@ -36,8 +36,8 @@
    divisions=r.divisions||[];rows=r.settings||[];canCalendar=r.can_configure_calendar===true;
    const picker=el('regional-settings-division');picker.replaceChildren();
    for(const d of divisions)picker.add(new Option(d.name+(d.onboarded?'':' — pending'),String(d.id)));
-   const id=divisions.some(d=>d.id===preferred)?preferred:divisions.some(d=>d.id===selected?.division_id)?selected.division_id:divisions[0]?.id;
-   picker.value=id?String(id):'';display(id);
+   const id=preferred!=null?(divisions.some(d=>d.id===preferred)?preferred:null):divisions.some(d=>d.id===selected?.division_id)?selected.division_id:divisions[0]?.id;
+   picker.value=id?String(id):'';display(id);if(!id)note('Division configuration is not available for this selection.',true);
   }catch(e){form.classList.add('hidden');note(e.message,true);}finally{if(seq===loadSeq)setBusy(false);}
  }
  window.loadRegionalSettings=preferred=>load(preferred);

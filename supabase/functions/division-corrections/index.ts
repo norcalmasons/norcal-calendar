@@ -77,6 +77,8 @@ Deno.serve(async req=>{
         .select('id,division_id,lodge_name,category,details,reporter_contact,status,review_notes,created_at,reviewed_at,handled_by')
         .order('created_at',{ascending:false}).limit(200);
       query=scopeQuery(query,staff.scope);
+      const division=new URL(req.url).searchParams.get('division_id');
+      if(division!==null){if(!/^[1-9][0-9]{0,4}$/.test(division)||Number(division)>32767)return bad('Invalid division',400,origin);query=query.eq('division_id',Number(division));}
       if(status==='open')query=query.in('status',['pending','reviewing']);
       else if(status!=='all')query=query.eq('status',status);
       const {data,error}=await query;if(error)throw error;

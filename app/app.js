@@ -95,7 +95,7 @@ function canonicalHost(value){
 const state={view:'public',mode:null,staff:null,user:null,config:null,event:null,original:null,page:0,historyPage:0,total:0,loginPurpose:'inspector',pendingOtp:null};
 let toastTimer,turnstileToken='';
 const deskScopedActions=new Set(['requests','detail','dashboard','calendar-sync-overview','events','event-detail','audit','inspector-edit','inspector-publish-edit','calendar-retry','event-undo','inspector-cancel-event','review']);
-const deskScopedTabs=new Set(['dashboard','requests','events','history','resources','lodges','staff','regional-settings']);
+const deskScopedTabs=new Set(['dashboard','requests','events','history','resources','lodges','staff','regional-settings','corrections']);
 const deskEventTabs=new Set(['dashboard','requests','events','history','resources']);
 let deskDivisions=[],deskDivision=null,deskScopeReady=false,deskScopeVersion=0,deskIdentity='',deskScopePromise=null,deskTab='dashboard',deskSwitchBusy=false;
 const deskSystemAdmin=()=>state.staff?.regional_role==='system_admin';
@@ -139,7 +139,7 @@ function refreshDeskScopeUI(){
   const b=document.createElement('button');b.type='button';b.className='desk-division-filter';
   b.setAttribute('aria-pressed',String(row.id===deskDivision));b.disabled=!applicable||deskSwitchBusy;
   const title=document.createElement('strong');title.textContent=row.name;
-  const mode=document.createElement('small');mode.textContent=row.id===null?'Summary':row.lodge_edit?'Admin access':row.event_access?'Event access':'View only';
+  const mode=document.createElement('small');mode.textContent=row.id===null?'Summary':row.lodge_edit?(row.onboarded===false?'Admin · setup pending':'Admin access'):row.event_access?'Event access':'View only';
   b.append(title,mode);b.onclick=()=>{picker.value=row.id===null?'':String(row.id);picker.dispatchEvent(new Event('change'));};root.append(b);
  }
  $('desk-division-caption').textContent=!applicable?'This section has its own scope.':deskScopeLabel()+(d?(d.lodge_edit?' · Administrative access':d.event_access?' · Event verification; directory view only':' · Directory view only'):' · Dashboard summary');
@@ -149,14 +149,14 @@ function refreshDeskScopeUI(){
 $('desk-division').onchange=async e=>{
  const next=e.target.value===''?null:Number(e.target.value);
  if(deskSwitchBusy||!deskScopeReady||next===deskDivision||(next===null?(!deskSystemAdmin()||deskTab!=='dashboard'):!deskDivisions.some(d=>d.id===next)))return;
- const hasEditor=!!document.querySelector('#inspector-editor-host form, #event-editor-host form, #resources-editor:not(.hidden), #lodge-edit-form:not(.hidden)')||$('staff-form').dataset.editing==='1'||window.regionalSettingsDirty?.();
+ const hasEditor=!!document.querySelector('#inspector-editor-host form, #event-editor-host form, #resources-editor:not(.hidden), #lodge-edit-form:not(.hidden)')||!$('staff-editor').classList.contains('hidden')||window.regionalSettingsDirty?.();
  if(window.regionalResourceBusy?.()||window.lodgeEditBusy?.()||window.regionalSettingsBusy?.()||document.querySelector('#staff-form button[type=submit]:disabled')){e.target.value=deskDivision===null?'':String(deskDivision);toast('Finish the current operation before switching divisions.',true);return;}
  deskSwitchBusy=true;refreshDeskScopeUI();
  try{
   if(hasEditor&&!await divisionQuestion('Discard open edits and switch divisions?',{title:'Switch division',confirmLabel:'Discard and switch'}))return;
   deskDivision=next;deskScopeVersion++;try{localStorage.setItem(deskPreference(),next===null?'all':String(next))}catch{}
   for(const id of ['request-detail','event-detail','resources-version-history']){const n=$(id);if(n){n.classList.add('hidden');n.replaceChildren();}}
-  window.closeRegionalResourceEditor?.();window.closeLodgeEditor?.();clearStaffForm();
+  window.closeRegionalResourceEditor?.();window.closeLodgeEditor?.();clearStaffForm();$('staff-editor').classList.add('hidden');
   refreshDeskScopeUI();await activateInspectorTab(deskTab);
  }finally{deskSwitchBusy=false;refreshDeskScopeUI();}
 };
@@ -1118,7 +1118,7 @@ async function activateInspectorTab(key){
  for(const k of ['dashboard','import','lodges','corrections','requests','events','resources','history','staff','divisions','newsletter','regional-settings','settings'])
   $('tab-'+k)?.classList.toggle('hidden',k!==key);
  const record=deskDivisionRecord(deskDivision);
- const blocked=(deskEventTabs.has(key)&&deskDivision!==null&&!record?.event_access)||(key==='regional-settings'&&!record?.lodge_edit);
+ const blocked=(deskEventTabs.has(key)&&deskDivision!==null&&!record?.event_access)||(['regional-settings','corrections'].includes(key)&&!record?.lodge_edit);
  $('desk-read-only-notice').classList.toggle('hidden',!blocked);
  if(blocked){$('tab-'+key)?.classList.add('hidden');$('desk-read-only-heading').textContent=deskScopeLabel()+' — view only';$('desk-read-only-message').textContent='Private submissions, event management, resources and settings are restricted to authorized divisions. Browse this division’s lodge and inspector directories instead.';return;}
  if(key==='dashboard'){await Promise.allSettled([loadDashboard(),window.loadCalendarSync?.(),window.loadWebsitePreview?.()]);}
@@ -1254,15 +1254,15 @@ function clearStaffForm(){
  $('staff-form-mode').textContent='Add Inspector';
  staffFormRequirements();
 }
-$('staff-new').onclick=()=>{clearStaffForm();$('staff-form').scrollIntoView({behavior:'smooth',block:'start'})};
-$('staff-form-clear').onclick=clearStaffForm;
+$('staff-new').onclick=()=>{clearStaffForm();$('staff-editor').classList.remove('hidden');$('staff-form').scrollIntoView({behavior:'smooth',block:'start'})};
+$('staff-form-clear').onclick=()=>{clearStaffForm();$('staff-editor').classList.add('hidden');};
 $('staff-form').addEventListener('change',staffFormRequirements);
 staffFormRequirements();
 async function loadStaff(){
  const root=$('staff-list'),generation=deskScopeVersion,division=deskDivision;root.textContent='Loading inspectors…';
  const full=deskSystemAdmin();
  $('desk-staff-title').textContent=deskScopeLabel()+' — Inspectors';
- $('staff-management-actions').classList.toggle('hidden',!full);$('staff-editor').classList.toggle('hidden',!full);
+ $('staff-management-actions').classList.toggle('hidden',!full);if(!full)$('staff-editor').classList.add('hidden');
  try{
   if(!full){const r=await api('desk-inspectors',null,{division_id:division});if(generation!==deskScopeVersion)return;root.replaceChildren();const q=$('staff-search').value.trim().toLowerCase();for(const s of r.items||[]){if(q&&![(s.name||''),(s.district||'')].some(v=>v.toLowerCase().includes(q)))continue;const row=document.createElement('div');row.className='staff-row';const info=document.createElement('div');const title=document.createElement('strong');title.textContent=s.name;const meta=document.createElement('small');meta.textContent=(s.role==='division_admin'?'Division Administrator':'Inspector')+(s.district?' · District '+s.district:' · At large');info.append(title,document.createElement('br'),meta);const view=document.createElement('span');view.className='muted';view.textContent='View only';row.append(info,view);root.append(row);}if(!root.children.length)root.textContent='No inspectors match this division and search.';return;}
   const r=await api('staff',null,{division_id:division});if(generation!==deskScopeVersion)return;
@@ -1294,7 +1294,7 @@ async function loadStaff(){
    }else{
     const edit=document.createElement('button');edit.type='button';edit.className='secondary';edit.textContent='Edit';
     edit.onclick=()=>{
-     const form=$('staff-form');
+     $('staff-editor').classList.remove('hidden');const form=$('staff-form');
      for(const key of staffProfileFields)form.elements[key].value=s[key]??'';
      form.elements.enabled.checked=s.enabled;
      form.elements.enabled.disabled=s.regional_role==='system_admin';
