@@ -1,20 +1,24 @@
 /* Division IV public-site navigation, settings and live calendar. */
 (()=>{
- const endpoint='https://lxvceqshpjnjjlllbpaq.supabase.co/functions/v1/division-site-settings?action=public';
- const baseCalendar='dd8692800e837b4dd367c15738ed95f5fd198e95a30e9d7f1afb98ac3aa3fea5@group.calendar.google.com';
+ const endpoint='https://ltowvwvryodzrxtpattd.supabase.co/functions/v1/division-site-settings?action=public';
+ const baseCalendar='';
  const base={
   calendar_id:baseCalendar,calendar_timezone:'America/Los_Angeles',
-  website_event_request_url:'https://divisionivmasons.org/events/',
-  website_inspector_desk_url:'https://divisionivmasons.org/inspectors/',
+  website_event_request_url:'https://dev.norcalmasons.org/events/',
+  website_inspector_desk_url:'https://dev.norcalmasons.org/inspectors/',
   website_grand_lodge_url:'https://member.freemason.org/public_lodges/search',
-  website_calendar_fallback_url:'https://divisionivmasons.org/calendar/',
-  website_site_url:'https://divisionivmasons.org',
+  website_calendar_fallback_url:'https://dev.norcalmasons.org/calendar/',
+  website_site_url:'https://dev.norcalmasons.org',
   website_navigation:[
-   {group:'division',label:'About Division IV',href:'index.html#about'},
+   {group:'division',label:'Division I',href:'/division/1/'},
+   {group:'division',label:'Division II',href:'/division/2/'},
+   {group:'division',label:'Division III',href:'/division/3/'},
+   {group:'division',label:'Division IV',href:'/division/4/'},
+   {group:'division',label:'Division X',href:'/division/10/'},
    {group:'division',label:'Install App',href:'/#install-app'},
    {group:'lodges',label:'Lodge Directory',href:'lodges.html'},
    {group:'lodges',label:'Grand Lodge Finder ↗',href:'@grand_lodge'},
-   {group:'calendar',label:'View Division IV Calendar',href:'calendar.html'},
+   {group:'calendar',label:'View Regional Calendar',href:'calendar.html'},
    {group:'calendar',label:'Events Newsletter',href:'/#newsletter-signup'},
    {group:'calendar',label:'Submit / Update Event ↗',href:'@event_requests'}
   ]
@@ -37,9 +41,7 @@
   if(typeof value==='string'&&value.startsWith('index.html#'))return '/'+value.slice('index.html'.length);
   if(value==='calendar.html')return '/calendar/';
   if(value==='lodges.html')return '/lodges/';
-  if(value==='https://calendar.divisionivmasons.org/')return group==='inspectors'?'/inspectors/':'/events/';
-  if(value==='https://calendar.divisionivmasons.org/calendar.html')return '/calendar/';
-  if(typeof value==='string'&&value.startsWith('https://headless-odfdmxtmddz-scottyjchristian-1410.wix-site-host.com'))return value.endsWith('/lodges.html')?'/lodges/':value.endsWith('/calendar.html')?'/calendar/':'/';
+
   if(typeof value==='string'&&value.startsWith('/')&&!value.startsWith('//'))return value;
   return validHttps(value);
  };
@@ -61,7 +63,7 @@
   closeAll();
  }
  function link(name,href,external){
-  const a=document.createElement('a');a.textContent=name;a.href=href;
+  const a=document.createElement('a');a.textContent=name;a.href=window.norcalPublicScope?.href(href)||href;
   if(external){a.target='_blank';a.rel='noopener noreferrer';}
   return a;
  }
@@ -71,7 +73,10 @@
   const onCalendar=location.pathname.startsWith('/calendar/');
   const onHome=location.pathname==='/'||location.pathname==='/index.html';
   const appMode=!!document.querySelector('header[data-division-header="app"]');
-  const items=Array.isArray(s.website_navigation)&&s.website_navigation.length?s.website_navigation:base.website_navigation;
+  const saved=Array.isArray(s.website_navigation)&&s.website_navigation.length?s.website_navigation:base.website_navigation;
+  // Always keep division route links present, even when old saved settings predate the regional site.
+  const canonicalDivisions=base.website_navigation.filter(x=>x.group==='division');
+  const items=[...canonicalDivisions,...saved.filter(x=>x?.group!=='division').map(x=>x?.group==='calendar'&&/View Division IV Calendar/i.test(x.label)?{...x,label:'View Regional Calendar'}:x)];
   nav.replaceChildren();
   const home=link('Home','/#home',false);
   home.className='nav-home';
@@ -100,6 +105,7 @@
     const dest=resolve(item.href,s,id);
     if(!dest||typeof item.label!=='string'||!item.label.trim())continue;
     const a=link(item.label,dest,dest.startsWith('https://'));
+    if(id==='division'&&location.pathname===dest)a.setAttribute('aria-current','page');
     if((id==='lodges'&&dest==='/lodges/'&&onLodges)||
        (id==='calendar'&&dest==='/calendar/'&&onCalendar)||
        (id==='calendar'&&dest==='/events/'&&location.pathname.startsWith('/events/')))a.setAttribute('aria-current','page');
@@ -138,18 +144,7 @@
   activeGroups=[...nav.querySelectorAll('.nav-group')];
  }
  function applyLinkSettings(s){
-  document.querySelectorAll('a[href]').forEach(a=>{
-   const href=a.getAttribute('href');
-   if(href==='https://calendar.divisionivmasons.org/'){
-    const isInspector=!!a.closest('#inspectors')||/inspector|sign.?in|desk/i.test(a.textContent);
-    const dest=validHttps(isInspector?s.website_inspector_desk_url:s.website_event_request_url);
-    if(dest)a.href=dest;
-   }else if(href==='https://member.freemason.org/public_lodges/search'){
-    const dest=validHttps(s.website_grand_lodge_url);if(dest)a.href=dest;
-   }else if(href==='https://calendar.divisionivmasons.org/calendar.html'){
-    const dest=validHttps(s.website_calendar_fallback_url);if(dest)a.href=dest;
-   }
-  });
+  document.querySelectorAll('a[href="https://member.freemason.org/public_lodges/search"]').forEach(a=>{const dest=validHttps(s.website_grand_lodge_url);if(dest)a.href=dest;});
  }
  function calendarUrl(s,mode){
   const url=new URL('https://calendar.google.com/calendar/embed');
@@ -162,6 +157,10 @@
  function applyCalendar(s){
   const frame=document.querySelector('.calendar-embed iframe');
   if(!frame)return;
+  const configured=typeof s.calendar_id==='string'&&s.calendar_id.includes('@');
+  const classic=document.getElementById('classic-calendar'),subscriptions=document.querySelector('.calendar-subscriptions');
+  if(classic)classic.hidden=!configured;if(subscriptions)subscriptions.hidden=!configured;
+  if(!configured){frame.removeAttribute('src');return;}
   const selected=userMode||(small.matches?'AGENDA':'MONTH');
   const url=calendarUrl(s,selected);
   if(frame.getAttribute('src')!==url)frame.setAttribute('src',url);
@@ -183,9 +182,9 @@
   const feed='https://calendar.google.com/calendar/ical/'+id+'/public/basic.ics';
   document.querySelectorAll('a[href]').forEach(a=>{
    const v=a.getAttribute('href')||'';
-   if(v.startsWith('https://calendar.google.com/calendar/u/0/r?cid='))a.href=google;
-   else if(v.startsWith('webcal://calendar.google.com/calendar/ical/'))a.href='webcal://calendar.google.com/calendar/ical/'+id+'/public/basic.ics';
-   else if(v.startsWith('https://calendar.google.com/calendar/ical/'))a.href=feed;
+   if(a.dataset.calendarSubscription==='google')a.href=google;
+   else if(a.dataset.calendarSubscription==='webcal')a.href='webcal://calendar.google.com/calendar/ical/'+id+'/public/basic.ics';
+   else if(a.dataset.calendarSubscription==='ics')a.href=feed;
   });
  }
  function render(s){

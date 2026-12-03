@@ -8,7 +8,7 @@
  const next=document.getElementById('home-stated-next');
  if(!root||!heading||!back||!next)return;
  const zone='America/Los_Angeles';
- const endpoint='https://lxvceqshpjnjjlllbpaq.supabase.co/functions/v1/division-stated-meetings';
+ const endpoint='https://ltowvwvryodzrxtpattd.supabase.co/functions/v1/division-stated-meetings';
  const weekdays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
  const dateOf=iso=>new Date(iso+'T12:00:00Z');
@@ -38,6 +38,8 @@
   return included.includes(month);
  };
  const matchesSchedule=(lodge,date)=>{
+  if(Array.isArray(lodge.occurrence_dates))return lodge.occurrence_dates.includes(isoOf(date));
+  if(date.getUTCMonth()===6&&date.getUTCDate()===4&&/\bexcept (?:July 4(?:th)?|4th of July)\b/i.test(String(lodge.notes||'')))return false;
   const m=String(lodge.day||'').match(/^(\d)(?:st|nd|rd|th)\s+(Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/i);
   if(!m)return false;
   return Number(m[1])===Math.floor((date.getUTCDate()-1)/7)+1
@@ -103,6 +105,7 @@
   const time=el('p','home-stated-meta',String(lodge.time||'Time to be confirmed'));
   if(lodge.district)time.append(document.createTextNode(' · District '+lodge.district));
   info.append(time);
+  if(lodge.notes&&/January 1/i.test(lodge.notes)&&date.getUTCMonth()===0&&date.getUTCDate()===1)info.append(el('p','home-stated-meta','Confirm holiday meeting with lodge.'));
   if(lodge.address)info.append(el('p','home-stated-meta home-stated-address',lodge.address));
   const calendarEvent=meetingCalendarEvent(date.toISOString().slice(0,10),lodge);
   const actions=calendarEvent&&window.divisionHomeCalendarActions?.create(calendarEvent);

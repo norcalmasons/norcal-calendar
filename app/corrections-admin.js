@@ -3,11 +3,11 @@
  const byId=id=>document.getElementById(id);
  const list=byId('corrections-list'),detail=byId('corrections-detail');
  if(!list||!detail)return;
- const endpoint='https://lxvceqshpjnjjlllbpaq.supabase.co/functions/v1/division-corrections';
+ const endpoint='https://ltowvwvryodzrxtpattd.supabase.co/functions/v1/division-corrections';
  const status=byId('corrections-status'),notice=byId('corrections-message'),count=byId('corrections-count');
  const names={pending:'Pending',reviewing:'Reviewing',completed:'Completed',rejected:'Rejected'};
  const categories={meeting:'Meeting schedule',location:'Address or location',directory:'Directory information',other:'Other'};
- let items=[],chosen=null,loading=false;
+ let items=[],chosen=null,loading=false,loadSeq=0;
  const text=(tag,content,cls)=>{
   const node=document.createElement(tag);node.textContent=content??'';if(cls)node.className=cls;return node;
  };
@@ -19,7 +19,7 @@
  async function request(action,payload=null,params={}){
   const {data:{session}}=await db.auth.getSession();
   if(!session?.access_token)throw Error('Sign in and complete MFA to review corrections.');
-  const qs=new URLSearchParams({action,...params});
+  const qs=new URLSearchParams({action,...params});if(action==='list'&&window.deskSelectedDivision!=null)qs.set('division_id',String(window.deskSelectedDivision));
   const headers={'authorization':'Bearer '+session.access_token,'apikey':KEY};
   if(payload!==null)headers['content-type']='application/json';
   const response=await fetch(endpoint+'?'+qs.toString(),{method:payload===null?'GET':'POST',headers,
@@ -127,19 +127,19 @@
   }catch(err){historyHost.textContent=err.message||'History unavailable';}
  }
  async function load(prefer=null){
-  if(loading)return;
-  loading=true;
+  const seq=++loadSeq,generation=window.deskScopeGeneration;
+  loading=true;items=[];chosen=null;list.replaceChildren();detail.replaceChildren();
   showMessage('Loading private correction requests…');
   try{
-   const result=await request('list',null,{status:status.value});
-   items=Array.isArray(result.items)?result.items:[];
+   const result=await request('list',null,{status:status.value});if(seq!==loadSeq||generation!==window.deskScopeGeneration)return;
+   items=Array.isArray(result.items)?result.items:[];void refreshDeskCounts();
    chosen=items.some(item=>item.id===(prefer||chosen))?(prefer||chosen):(items[0]?.id||null);
    renderList();
    if(chosen)await renderDetail(chosen);
    else detail.replaceChildren(text('p','No correction selected.','muted'));
    showMessage('Requests are private. Completing a correction does not automatically edit the lodge directory.');
-  }catch(err){showMessage(err.message||'Unable to load corrections',true);items=[];renderList();}
-  finally{loading=false;}
+  }catch(err){if(seq===loadSeq&&generation===window.deskScopeGeneration){showMessage(err.message||'Unable to load corrections',true);items=[];renderList();}}
+  finally{if(seq===loadSeq)loading=false;}
  }
  byId('corrections-refresh')?.addEventListener('click',()=>void load());
  status.addEventListener('change',()=>{chosen=null;void load();});
